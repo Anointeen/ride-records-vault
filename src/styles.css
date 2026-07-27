@@ -56,6 +56,56 @@
 
 :root {
   --radius: 1rem;
+  --background: oklch(0.985 0.003 250);
+  --foreground: oklch(0.21 0.02 250);
+  --surface: oklch(1 0 0);
+  --surface-foreground: oklch(0.21 0.02 250);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 250);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 250);
+  --primary: oklch(0.55 0.12 178);
+  --primary-foreground: oklch(0.99 0.005 180);
+  --secondary: oklch(0.955 0.006 250);
+  --secondary-foreground: oklch(0.25 0.02 250);
+  --muted: oklch(0.945 0.006 250);
+  --muted-foreground: oklch(0.5 0.018 250);
+  --accent: oklch(0.945 0.012 190);
+  --accent-foreground: oklch(0.25 0.02 250);
+  --destructive: oklch(0.55 0.2 24);
+  --destructive-foreground: oklch(0.99 0.01 22);
+  --success: oklch(0.56 0.13 158);
+  --success-foreground: oklch(0.99 0.01 158);
+  --warning: oklch(0.62 0.13 68);
+  --warning-foreground: oklch(0.99 0.01 82);
+  --border: oklch(0.9 0.008 250);
+  --input: oklch(0.9 0.008 250);
+  --ring: oklch(0.55 0.12 178);
+  --chart-1: oklch(0.55 0.12 178);
+  --chart-2: oklch(0.62 0.13 68);
+  --chart-3: oklch(0.55 0.2 24);
+  --chart-4: oklch(0.55 0.11 250);
+  --chart-5: oklch(0.58 0.14 300);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.21 0.02 250);
+  --sidebar-primary: oklch(0.55 0.12 178);
+  --sidebar-primary-foreground: oklch(0.99 0.005 180);
+  --sidebar-accent: oklch(0.95 0.012 190);
+  --sidebar-accent-foreground: oklch(0.25 0.02 250);
+  --sidebar-border: oklch(0.9 0.008 250);
+  --sidebar-ring: oklch(0.55 0.12 178);
+
+  --gradient-hero: linear-gradient(
+    145deg,
+    oklch(0.95 0.03 190) 0%,
+    oklch(0.97 0.01 230) 55%,
+    oklch(0.98 0.008 280) 100%
+  );
+  --shadow-elevated: 0 14px 34px -22px oklch(0.3 0.03 250 / 0.35);
+}
+
+.dark {
+  color-scheme: dark;
   --background: oklch(0.16 0.017 250);
   --foreground: oklch(0.97 0.005 250);
   --surface: oklch(0.21 0.019 250);
@@ -104,17 +154,9 @@
   --shadow-elevated: 0 18px 40px -22px oklch(0 0 0 / 0.85);
 }
 
-.dark {
-  color-scheme: dark;
-}
-
 @layer base {
   * {
     border-color: var(--color-border);
-  }
-
-  html {
-    color-scheme: dark;
   }
 
   body {
@@ -124,6 +166,7 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
 
 @utility gradient-hero {
   background-image: var(--gradient-hero);

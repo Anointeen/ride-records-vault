@@ -1,191 +1,478 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { CalendarPlus, Droplets, Fuel, Plus, Wrench } from "lucide-react";
-import { AppShell } from "@/components/AppShell";
-import { Meter, Panel, StatTile, StatusBadge } from "@/components/autocare/ui";
+import {
+  BatteryCharging,
+  BadgeCheck,
+  Car,
+  CircleDot,
+  ClipboardList,
+  Cog,
+  Disc3,
+  Droplets,
+  FileText,
+  Fuel,
+  Gauge,
+  MapPin,
+  Menu,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Truck,
+  Wallet,
+  Wrench,
+  X,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
-import { km, maintenance, recentActivity, statusLabel, user, vehicles } from "@/lib/autocare-data";
-import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import heroImage from "@/assets/landing-hero.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AutoCare — Vehicle Health & Maintenance Dashboard" },
+      { title: "AutoCare — Vehicle Health, Maintenance & Service Platform" },
       {
         name: "description",
         content:
-          "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
+          "AutoCare keeps your car's maintenance, health score, service history, expenses and trusted mechanics in one modern platform.",
       },
-      { property: "og:title", content: "AutoCare — Vehicle Health & Maintenance Dashboard" },
+      { property: "og:title", content: "AutoCare — Vehicle Health, Maintenance & Service Platform" },
       {
         property: "og:description",
-        content: "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
+        content:
+          "Stay ahead of maintenance, track your complete service history and book trusted automotive services.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://ride-records-vault.lovable.app/" },
+    ],
+    links: [{ rel: "canonical", href: "https://ride-records-vault.lovable.app/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          name: "AutoCare",
+          applicationCategory: "BusinessApplication",
+          operatingSystem: "Web",
+          description:
+            "Vehicle management platform for maintenance reminders, health scoring, service history and booking trusted providers.",
+        }),
       },
     ],
   }),
-  component: Dashboard,
+  component: Landing,
 });
 
-const quickActions = [
-  { label: "Book Service", icon: CalendarPlus },
-  { label: "Log Fuel", icon: Fuel },
-  { label: "Add Service", icon: Wrench },
-  { label: "Add Expense", icon: Droplets },
+const navLinks = [
+  { href: "#features", label: "Features" },
+  { href: "#how-it-works", label: "How It Works" },
+  { href: "#services", label: "Services" },
+  { href: "#about", label: "About" },
 ];
 
-function Dashboard() {
-  const [activeId, setActiveId] = useState(vehicles[0].id);
-  const vehicle = vehicles.find((v) => v.id === activeId)!;
-  const dueNow = maintenance.filter((m) => m.bucket === "due");
-  const upcoming = maintenance.filter((m) => m.bucket === "soon" || m.bucket === "upcoming");
+const steps = [
+  {
+    icon: Car,
+    title: "Add Your Vehicle",
+    body: "Create your digital vehicle profile and enter your current mileage.",
+  },
+  {
+    icon: Wrench,
+    title: "Stay on Top of Maintenance",
+    body: "Track service history, monitor vehicle health, and receive maintenance reminders.",
+  },
+  {
+    icon: MapPin,
+    title: "Find & Book Services",
+    body: "Discover trusted mechanics and automotive service providers and book services when needed.",
+  },
+];
+
+const features = [
+  { icon: Car, title: "Vehicle Management", body: "Keep all your vehicle information organized in one place." },
+  { icon: ClipboardList, title: "Maintenance Reminders", body: "Know what maintenance is due and when to take action." },
+  { icon: Gauge, title: "Vehicle Health", body: "Monitor an estimated health score based on your maintenance history and vehicle data." },
+  { icon: FileText, title: "Service History", body: "Build a complete digital record of every service and repair." },
+  { icon: Wallet, title: "Fuel & Expense Tracking", body: "Understand how much your vehicle costs to operate." },
+  { icon: ShieldCheck, title: "Find Trusted Services", body: "Discover and book automotive services from trusted providers." },
+];
+
+const healthRows = [
+  { icon: Cog, label: "Engine", status: "Good", tone: "success" },
+  { icon: Zap, label: "Transmission", status: "Good", tone: "success" },
+  { icon: Disc3, label: "Brakes", status: "Attention Needed", tone: "warning" },
+  { icon: CircleDot, label: "Tyres", status: "Service Due", tone: "destructive" },
+  { icon: BatteryCharging, label: "Battery", status: "Good", tone: "success" },
+] as const;
+
+const toneClass = {
+  success: "bg-success/15 text-success border-success/30",
+  warning: "bg-warning/15 text-warning border-warning/30",
+  destructive: "bg-destructive/15 text-destructive border-destructive/30",
+};
+
+const serviceCategories = [
+  { icon: Wrench, label: "Mechanics" },
+  { icon: Zap, label: "Auto Electricians" },
+  { icon: Sparkles, label: "AC Repair" },
+  { icon: CircleDot, label: "Tyre Services" },
+  { icon: Droplets, label: "Car Detailing" },
+  { icon: Droplets, label: "Car Wash" },
+  { icon: Truck, label: "Towing" },
+];
+
+const marketplaceBenefits = [
+  { icon: BadgeCheck, label: "Verified providers" },
+  { icon: Star, label: "Ratings and reviews" },
+  { icon: MapPin, label: "Location-based discovery" },
+  { icon: ClipboardList, label: "Service booking" },
+  { icon: Search, label: "Booking status tracking" },
+];
+
+const recordTypes = [
+  "Maintenance records",
+  "Service history",
+  "Fuel expenses",
+  "Repair costs",
+  "Vehicle documents",
+  "Mileage history",
+];
+
+const benefits = [
+  "Never forget important maintenance",
+  "Understand your vehicle's condition",
+  "Keep all records in one place",
+  "Track the true cost of owning your car",
+  "Find automotive services more easily",
+  "Build a complete digital vehicle history",
+];
+
+const footerGroups = [
+  { title: "Product", items: ["Features", "Vehicle Management", "Maintenance", "Service Marketplace"] },
+  { title: "Company", items: ["About", "Contact", "Help & Support"] },
+  { title: "Legal", items: ["Privacy Policy", "Terms of Service"] },
+  { title: "Social", items: ["X (Twitter)", "Instagram", "LinkedIn"] },
+];
+
+function Landing() {
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <AppShell title={`Hi, ${user.name.split(" ")[0]}`} subtitle="Here's how your car is doing today">
-      <div className="space-y-4">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {vehicles.map((v) => (
-            <button
-              key={v.id}
-              onClick={() => setActiveId(v.id)}
-              className={cn(
-                "shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-                v.id === activeId
-                  ? "border-primary bg-primary/15 text-primary"
-                  : "border-border bg-surface text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {v.year} {v.make} {v.model}
-            </button>
-          ))}
-          <Link
-            to="/my-car"
-            className="grid size-10 shrink-0 place-items-center rounded-full border border-dashed border-border text-muted-foreground"
-            aria-label="Add vehicle"
-          >
-            <Plus className="size-4" />
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6">
+          <Link to="/" className="flex min-w-0 items-center gap-2">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <Car className="size-5" />
+            </span>
+            <span className="truncate text-base font-semibold tracking-tight">AutoCare</span>
           </Link>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+              {navLinks.map((l) => (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  {l.label}
+                </a>
+              ))}
+            </nav>
+            <ThemeToggle className="hidden md:inline-flex" />
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+              <Link to="/dashboard">Log In</Link>
+            </Button>
+            <Button asChild size="sm" className="hidden sm:inline-flex">
+              <Link to="/dashboard">Get Started</Link>
+            </Button>
+            <button
+              type="button"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((o) => !o)}
+              className="grid size-10 place-items-center rounded-xl border border-border bg-surface lg:hidden"
+            >
+              {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+            </button>
+          </div>
         </div>
 
-        <section className="gradient-hero rounded-3xl border border-border p-5 shadow-elevated sm:p-6">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
-            <div className="min-w-0">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">Vehicle health</p>
-              <p className="mt-1 text-5xl font-semibold tracking-tight">
-                {vehicle.healthScore}
-                <span className="text-xl text-muted-foreground">/100</span>
-              </p>
-              <div className="mt-3">
-                <StatusBadge status={vehicle.status} />
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-muted-foreground">Current mileage</p>
-              <p className="text-lg font-semibold">{km(vehicle.mileage)}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{vehicle.plate}</p>
+        {menuOpen ? (
+          <div className="border-t border-border bg-background px-4 pb-4 pt-2 sm:px-6 lg:hidden">
+            <nav className="flex flex-col" aria-label="Mobile">
+              {navLinks.map((l) => (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg px-2 py-3 text-sm font-medium text-muted-foreground hover:text-foreground"
+                >
+                  {l.label}
+                </a>
+              ))}
+            </nav>
+            <div className="mt-2 flex flex-col gap-2">
+              <ThemeToggle showLabels className="w-full justify-between md:hidden" />
+              <Button asChild variant="secondary">
+                <Link to="/dashboard">Log In</Link>
+              </Button>
+              <Button asChild>
+                <Link to="/dashboard">Get Started</Link>
+              </Button>
             </div>
           </div>
-          <div className="mt-5">
-            <Meter value={vehicle.healthScore} status={vehicle.status} />
-            <p className="mt-3 text-sm text-muted-foreground">
-              Next up: <span className="text-foreground">{dueNow[0]?.type ?? upcoming[0]?.type}</span> ·
-              due in 3 days / {km(320)} of driving
-            </p>
+        ) : null}
+      </header>
+
+      <main>
+        {/* Hero */}
+        <section className="gradient-hero border-b border-border">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-2">
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground">
+                <Sparkles className="size-3.5 text-primary" /> Automotive technology, simplified
+              </span>
+              <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+                Your Car's Health. Maintenance. Service. All in One Place.
+              </h1>
+              <p className="mt-4 max-w-xl text-sm text-muted-foreground sm:text-base">
+                AutoCare helps you stay on top of your vehicle's maintenance, track its complete service
+                history, monitor expenses, and connect with trusted automotive service providers.
+              </p>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <Button asChild size="lg">
+                  <Link to="/dashboard">Get Started</Link>
+                </Button>
+                <Button asChild size="lg" variant="secondary">
+                  <a href="#features">Explore AutoCare</a>
+                </Button>
+              </div>
+            </div>
+            <div className="min-w-0">
+              <img
+                src={heroImage}
+                alt="Modern sedan in a studio representing the AutoCare vehicle management platform"
+                width={1280}
+                height={960}
+                className="w-full rounded-3xl border border-border shadow-elevated"
+              />
+            </div>
           </div>
         </section>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {quickActions.map((a) => (
-            <button
-              key={a.label}
-              onClick={() => toast.success(`${a.label} — coming up next`, { description: "Connect a backend to save real entries." })}
-              className="flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-3 text-xs font-medium transition-colors hover:bg-accent"
-            >
-              <a.icon className="size-5 text-primary" />
-              {a.label}
-            </button>
-          ))}
-        </div>
-
-        <Panel
-          title="Due now"
-          action={
-            <Link to="/my-car" className="text-xs font-medium text-primary">
-              View all
-            </Link>
-          }
-        >
-          <ul className="space-y-3">
-            {dueNow.map((m) => (
-              <li key={m.id} className="rounded-xl border border-destructive/30 bg-destructive/10 p-3">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{m.type}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {m.dueDate} · at {km(m.dueMileage)}
-                    </p>
-                  </div>
-                  <StatusBadge status="overdue" label="Overdue" />
+        {/* How it works */}
+        <section id="how-it-works" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">How AutoCare Works</h2>
+          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+            Three steps from a new vehicle profile to a complete digital service record.
+          </p>
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+            {steps.map((s, i) => (
+              <li key={s.title} className="rounded-2xl border border-border bg-card p-5 shadow-elevated">
+                <div className="flex items-center gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
+                    <s.icon className="size-5" />
+                  </span>
+                  <span className="text-xs font-semibold text-muted-foreground">Step {i + 1}</span>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" asChild>
-                    <Link to="/services">Book service</Link>
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => toast.success("Marked as completed")}
-                  >
-                    Mark done
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => toast("Reminder snoozed for 7 days")}>
-                    Remind later
-                  </Button>
-                </div>
+                <h3 className="mt-4 text-base font-semibold">{s.title}</h3>
+                <p className="mt-1.5 text-sm text-muted-foreground">{s.body}</p>
               </li>
             ))}
-          </ul>
-        </Panel>
+          </ol>
+        </section>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <Panel title="Upcoming maintenance">
-            <ul className="divide-y divide-border">
-              {upcoming.map((m) => (
-                <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{m.type}</p>
-                    <p className="truncate text-xs text-muted-foreground">{m.note}</p>
-                  </div>
-                  <div className="text-right text-xs text-muted-foreground">
-                    <p>{m.dueDate}</p>
-                    <p>{km(m.dueMileage)}</p>
-                  </div>
+        {/* Features */}
+        <section id="features" className="border-y border-border bg-surface/60">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Everything your vehicle needs</h2>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {features.map((f) => (
+                <article key={f.title} className="rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40">
+                  <span className="grid size-10 place-items-center rounded-xl bg-primary/12 text-primary">
+                    <f.icon className="size-5" />
+                  </span>
+                  <h3 className="mt-4 text-base font-semibold">{f.title}</h3>
+                  <p className="mt-1.5 text-sm text-muted-foreground">{f.body}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Health score */}
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
+          <div className="grid items-center gap-8 lg:grid-cols-2">
+            <div className="min-w-0">
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">The AutoCare Health Score</h2>
+              <p className="mt-3 text-sm text-muted-foreground">
+                One number that summarises how well your vehicle is being maintained, built from your service
+                history, mileage and upcoming maintenance intervals.
+              </p>
+              <p className="mt-4 rounded-2xl border border-border bg-surface p-4 text-xs text-muted-foreground">
+                AutoCare Health Scores are estimates based on recorded vehicle data and maintenance history.
+                They are not a substitute for professional mechanical inspection or diagnosis.
+              </p>
+              <Button asChild className="mt-6">
+                <Link to="/my-car">Track Your Vehicle</Link>
+              </Button>
+            </div>
+            <div className="rounded-3xl border border-border bg-card p-5 shadow-elevated sm:p-6">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">Vehicle health score</p>
+                  <p className="text-4xl font-semibold tracking-tight">
+                    82<span className="text-lg text-muted-foreground">/100</span>
+                  </p>
+                </div>
+                <span className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${toneClass.warning}`}>
+                  Attention Needed
+                </span>
+              </div>
+              <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-warning" style={{ width: "82%" }} />
+              </div>
+              <ul className="mt-5 divide-y divide-border">
+                {healthRows.map((r) => (
+                  <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
+                    <span className="flex min-w-0 items-center gap-2.5 text-sm">
+                      <r.icon className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="truncate">{r.label}</span>
+                    </span>
+                    <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium ${toneClass[r.tone]}`}>
+                      {r.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* Services marketplace */}
+        <section id="services" className="border-y border-border bg-surface/60">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">A marketplace of trusted services</h2>
+            <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+              Find the right specialist for whatever your car needs, then book and track the job from your phone.
+            </p>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {serviceCategories.map((c) => (
+                <div key={c.label} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
+                    <c.icon className="size-4" />
+                  </span>
+                  <span className="truncate text-sm font-medium">{c.label}</span>
+                </div>
+              ))}
+            </div>
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {marketplaceBenefits.map((b) => (
+                <li
+                  key={b.label}
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-muted-foreground"
+                >
+                  <b.icon className="size-3.5 text-primary" />
+                  {b.label}
                 </li>
               ))}
             </ul>
-          </Panel>
+            <Button asChild className="mt-7">
+              <Link to="/services">Find a Service</Link>
+            </Button>
+          </div>
+        </section>
 
-          <Panel title="Recent activity">
-            <ul className="space-y-3">
-              {recentActivity.map((a) => (
-                <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm">{a.label}</p>
-                    <p className="truncate text-xs text-muted-foreground">{a.detail}</p>
-                  </div>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">{a.when}</span>
+        {/* Digital records */}
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
+          <div className="grid gap-8 lg:grid-cols-2">
+            <div className="min-w-0">
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Digital Vehicle Records</h2>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Every service, receipt and reading stays with your vehicle profile — searchable, exportable and
+                always up to date.
+              </p>
+              <p className="mt-4 text-sm text-muted-foreground">
+                It all builds toward the <strong className="text-foreground">Digital Vehicle Passport</strong>: a
+                trustworthy, transferable history of how a car has been cared for.
+              </p>
+            </div>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {recordTypes.map((r) => (
+                <li key={r} className="flex items-center gap-2.5 rounded-2xl border border-border bg-card p-4 text-sm">
+                  <Fuel className="size-4 shrink-0 text-primary" />
+                  <span className="truncate">{r}</span>
                 </li>
               ))}
             </ul>
-          </Panel>
-        </div>
+          </div>
+        </section>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatTile label="Status" value={statusLabel[vehicle.status]} hint="Based on recorded data" />
-          <StatTile label="Avg. consumption" value="9.4 L/100km" hint="Last 5 fill-ups" />
-          <StatTile label="Cost / km" value="₦121" hint="Rolling 6 months" />
+        {/* Benefits */}
+        <section id="about" className="border-y border-border bg-surface/60">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Take Better Care of Your Car</h2>
+            <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {benefits.map((b) => (
+                <li key={b} className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4">
+                  <BadgeCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <span className="text-sm">{b}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Final CTA */}
+        <section className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 md:py-24">
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Your Car Deserves Better Care.</h2>
+          <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
+            Start managing your vehicle smarter with AutoCare.
+          </p>
+          <Button asChild size="lg" className="mt-7">
+            <Link to="/dashboard">Create Your Free Account</Link>
+          </Button>
+        </section>
+      </main>
+
+      <footer className="border-t border-border bg-surface/60">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="min-w-0 lg:col-span-1">
+              <div className="flex items-center gap-2">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+                  <Car className="size-5" />
+                </span>
+                <span className="text-base font-semibold tracking-tight">AutoCare</span>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Vehicle health, maintenance and service records in one place.
+              </p>
+            </div>
+            {footerGroups.map((g) => (
+              <div key={g.title} className="min-w-0">
+                <h3 className="text-sm font-semibold">{g.title}</h3>
+                <ul className="mt-3 space-y-2">
+                  {g.items.map((item) => (
+                    <li key={item}>
+                      <a href="#" className="text-xs text-muted-foreground transition-colors hover:text-foreground">
+                        {item}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <p className="mt-10 text-center text-xs text-muted-foreground">
+            © 2026 AutoCare. All rights reserved.
+          </p>
         </div>
-      </div>
-    </AppShell>
+      </footer>
+    </div>
   );
 }

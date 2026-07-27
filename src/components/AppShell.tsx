@@ -2,14 +2,16 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Bell, Car, Gauge, ListChecks, User, Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const nav = [
-  { to: "/", label: "Home", icon: Gauge },
+  { to: "/dashboard", label: "Home", icon: Gauge },
   { to: "/my-car", label: "My Car", icon: Car },
   { to: "/services", label: "Services", icon: Wrench },
   { to: "/records", label: "Records", icon: ListChecks },
   { to: "/profile", label: "Profile", icon: User },
 ] as const;
+
 
 export function AppShell({
   title,
@@ -26,7 +28,7 @@ export function AppShell({
     <div className="min-h-screen bg-background">
       {/* Desktop / tablet sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-sidebar px-4 py-6 md:flex">
-        <Link to="/" className="mb-8 flex items-center gap-2 px-2">
+        <Link to="/dashboard" className="mb-8 flex items-center gap-2 px-2">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
             <Car className="size-5" />
           </span>
@@ -37,7 +39,7 @@ export function AppShell({
         </Link>
         <nav className="flex flex-1 flex-col gap-1">
           {nav.map((item) => {
-            const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+            const active = pathname.startsWith(item.to);
             return (
               <Link
                 key={item.to}
@@ -69,14 +71,18 @@ export function AppShell({
                 <p className="truncate text-xs text-muted-foreground sm:text-sm">{subtitle}</p>
               ) : null}
             </div>
-            <Link
-              to="/notifications"
-              aria-label="Notifications"
-              className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface text-foreground transition-colors hover:bg-accent"
-            >
-              <Bell className="size-5" />
-              <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-destructive" />
-            </Link>
+            <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle className="hidden sm:inline-flex" />
+              <Link
+                to="/notifications"
+                aria-label="Notifications"
+                className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface text-foreground transition-colors hover:bg-accent"
+              >
+                <Bell className="size-5" />
+                <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-destructive" />
+              </Link>
+            </div>
+
           </div>
         </header>
 
@@ -87,7 +93,7 @@ export function AppShell({
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         <div className="grid grid-cols-5">
           {nav.map((item) => {
-            const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+            const active = pathname.startsWith(item.to);
             return (
               <Link
                 key={item.to}

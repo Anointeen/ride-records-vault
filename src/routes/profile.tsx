@@ -3,6 +3,8 @@ import { ChevronRight, LogOut } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Panel, StatTile } from "@/components/autocare/ui";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ThemeToggle";
+
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { user, vehicles } from "@/lib/autocare-data";
@@ -63,7 +65,15 @@ function Profile() {
           </div>
         </Panel>
 
+        <Panel title="Appearance">
+          <p className="mb-3 text-xs text-muted-foreground">
+            Choose Light, Dark, or follow your device setting. Your choice is saved on this device.
+          </p>
+          <ThemeToggle showLabels className="w-full justify-between sm:w-auto sm:justify-start" />
+        </Panel>
+
         <Panel title="Notification preferences">
+
           <ul className="divide-y divide-border">
             {[
               ["Maintenance reminders", true],
