@@ -3,6 +3,8 @@ import { ChevronRight, LogOut } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Panel, StatTile } from "@/components/autocare/ui";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ThemeToggle";
+
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { user, vehicles } from "@/lib/autocare-data";
