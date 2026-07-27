@@ -71,14 +71,18 @@ export function AppShell({
                 <p className="truncate text-xs text-muted-foreground sm:text-sm">{subtitle}</p>
               ) : null}
             </div>
-            <Link
-              to="/notifications"
-              aria-label="Notifications"
-              className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface text-foreground transition-colors hover:bg-accent"
-            >
-              <Bell className="size-5" />
-              <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-destructive" />
-            </Link>
+            <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle className="hidden sm:inline-flex" />
+              <Link
+                to="/notifications"
+                aria-label="Notifications"
+                className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface text-foreground transition-colors hover:bg-accent"
+              >
+                <Bell className="size-5" />
+                <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-destructive" />
+              </Link>
+            </div>
+
           </div>
         </header>
 
