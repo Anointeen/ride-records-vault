@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "AutoCare — Vehicle Health & Maintenance Dashboard" },
       {
         property: "og:description",
-        content: "Your car's health, maintenance, and service history — all in one place.",
+        content: "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
       },
     ],
   }),
