@@ -1,0 +1,109 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import { Bell, Car, Gauge, ListChecks, User, Wrench } from "lucide-react";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+const nav = [
+  { to: "/", label: "Home", icon: Gauge },
+  { to: "/my-car", label: "My Car", icon: Car },
+  { to: "/services", label: "Services", icon: Wrench },
+  { to: "/records", label: "Records", icon: ListChecks },
+  { to: "/profile", label: "Profile", icon: User },
+] as const;
+
+export function AppShell({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Desktop / tablet sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-sidebar px-4 py-6 md:flex">
+        <Link to="/" className="mb-8 flex items-center gap-2 px-2">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+            <Car className="size-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-base font-semibold tracking-tight">AutoCare</span>
+            <span className="block truncate text-[11px] text-muted-foreground">Vehicle health & service</span>
+          </span>
+        </Link>
+        <nav className="flex flex-1 flex-col gap-1">
+          {nav.map((item) => {
+            const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-sidebar-accent text-primary"
+                    : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
+                )}
+              >
+                <item.icon className="size-4 shrink-0" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="rounded-2xl border border-border bg-surface p-4 text-xs text-muted-foreground">
+          Health scores are estimates based on your recorded maintenance data — not a professional diagnosis.
+        </div>
+      </aside>
+
+      <div className="md:pl-64">
+        <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
+          <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3.5 sm:px-6">
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-semibold tracking-tight sm:text-xl">{title}</h1>
+              {subtitle ? (
+                <p className="truncate text-xs text-muted-foreground sm:text-sm">{subtitle}</p>
+              ) : null}
+            </div>
+            <Link
+              to="/notifications"
+              aria-label="Notifications"
+              className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface text-foreground transition-colors hover:bg-accent"
+            >
+              <Bell className="size-5" />
+              <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-destructive" />
+            </Link>
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-5xl px-4 pb-28 pt-4 sm:px-6 md:pb-12">{children}</main>
+      </div>
+
+      {/* Mobile bottom nav */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        <div className="grid grid-cols-5">
+          {nav.map((item) => {
+            const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={cn(
+                  "flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+                  active ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                <item.icon className="size-5" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
