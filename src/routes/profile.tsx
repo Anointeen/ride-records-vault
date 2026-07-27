@@ -63,7 +63,15 @@ function Profile() {
           </div>
         </Panel>
 
+        <Panel title="Appearance">
+          <p className="mb-3 text-xs text-muted-foreground">
+            Choose Light, Dark, or follow your device setting. Your choice is saved on this device.
+          </p>
+          <ThemeToggle showLabels className="w-full justify-between sm:w-auto sm:justify-start" />
+        </Panel>
+
         <Panel title="Notification preferences">
+
           <ul className="divide-y divide-border">
             {[
               ["Maintenance reminders", true],
