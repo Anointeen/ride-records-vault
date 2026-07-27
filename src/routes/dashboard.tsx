@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { km, maintenance, recentActivity, statusLabel, user, vehicles } from "@/lib/autocare-data";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
       { title: "AutoCare — Vehicle Health & Maintenance Dashboard" },
