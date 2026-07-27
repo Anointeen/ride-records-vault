@@ -28,7 +28,7 @@ export function AppShell({
     <div className="min-h-screen bg-background">
       {/* Desktop / tablet sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-sidebar px-4 py-6 md:flex">
-        <Link to="/" className="mb-8 flex items-center gap-2 px-2">
+        <Link to="/dashboard" className="mb-8 flex items-center gap-2 px-2">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
             <Car className="size-5" />
           </span>
