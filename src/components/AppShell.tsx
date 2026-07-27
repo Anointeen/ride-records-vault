@@ -2,14 +2,16 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Bell, Car, Gauge, ListChecks, User, Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const nav = [
-  { to: "/", label: "Home", icon: Gauge },
+  { to: "/dashboard", label: "Home", icon: Gauge },
   { to: "/my-car", label: "My Car", icon: Car },
   { to: "/services", label: "Services", icon: Wrench },
   { to: "/records", label: "Records", icon: ListChecks },
   { to: "/profile", label: "Profile", icon: User },
 ] as const;
+
 
 export function AppShell({
   title,
