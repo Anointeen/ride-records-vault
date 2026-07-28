@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { Panel, StatusBadge } from "@/components/autocare/ui";
 import { useAutoCare } from "@/lib/autocare-store";
+import { formatShortDate } from "@/lib/autocare-data";
 
 export const Route = createFileRoute("/notifications")({
   head: () => ({
@@ -34,7 +35,7 @@ function Notifications() {
                 <p className="truncate text-sm font-semibold">{n.title}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>
               </div>
-              <span className="shrink-0 text-[11px] text-muted-foreground">{n.when}</span>
+              <span className="shrink-0 text-[11px] text-muted-foreground">{formatShortDate(n.date)}</span>
             </div>
             <div className="mt-3">
               <StatusBadge status={n.tone} />
