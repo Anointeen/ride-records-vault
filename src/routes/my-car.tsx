@@ -1,23 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { FileText, Gauge, Plus } from "lucide-react";
+import { Car, FileText, Gauge, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { Meter, Panel, StatTile, StatusBadge } from "@/components/autocare/ui";
+import {
+  DashboardSkeleton,
+  EmptyState,
+  Meter,
+  Panel,
+  StatTile,
+  StatusBadge,
+  VerificationBadge,
+} from "@/components/autocare/ui";
+import { VehicleSelector } from "@/components/autocare/VehicleSelector";
+import { HealthScoreDialog } from "@/components/autocare/HealthScoreDialog";
+import { AddDocumentDialog, AddRecordDialog, AddVehicleDialog, UpdateMileageDialog } from "@/components/autocare/QuickForms";
+import { VehiclePassport } from "@/components/autocare/VehiclePassport";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { toast } from "sonner";
-import {
-  documents,
-  expenses,
-  fuelLogs,
-  healthCategories,
-  km,
-  maintenance,
-  mileageTrend,
-  naira,
-  vehicles,
-} from "@/lib/autocare-data";
-import { cn } from "@/lib/utils";
+import { bucketOf, documentStatus, useAutoCare } from "@/lib/autocare-store";
+import { formatDate, km, naira, vehicleLabel } from "@/lib/autocare-data";
 
 export const Route = createFileRoute("/my-car")({
   head: () => ({
@@ -39,39 +40,51 @@ export const Route = createFileRoute("/my-car")({
 });
 
 function MyCar() {
-  const [activeId, setActiveId] = useState(vehicles[0].id);
-  const vehicle = vehicles.find((v) => v.id === activeId)!;
+  const { hydrated, vehicle, health, maintenance, records, fuel, expenses, documents } = useAutoCare();
+  const [mileageOpen, setMileageOpen] = useState(false);
+  const [docOpen, setDocOpen] = useState(false);
+  const [recordOpen, setRecordOpen] = useState(false);
+  const [vehicleOpen, setVehicleOpen] = useState(false);
+  const [scoreOpen, setScoreOpen] = useState(false);
+  const [passportOpen, setPassportOpen] = useState(false);
+
+  if (!hydrated) {
+    return (
+      <AppShell title="My Car" subtitle="Loading vehicle…">
+        <DashboardSkeleton />
+      </AppShell>
+    );
+  }
+
+  if (!vehicle || !health) {
+    return (
+      <AppShell title="My Car" subtitle="No vehicle yet">
+        <EmptyState
+          icon={<Car className="mx-auto size-6" />}
+          title="Your garage is empty."
+          body="Add your first vehicle to start tracking maintenance, service history, and vehicle health."
+          actionLabel="Add Your First Vehicle"
+          onAction={() => setVehicleOpen(true)}
+        />
+        <AddVehicleDialog open={vehicleOpen} onOpenChange={setVehicleOpen} />
+      </AppShell>
+    );
+  }
+
+  const buckets = {
+    due: maintenance.filter((m) => bucketOf(m, vehicle.mileage) === "due"),
+    soon: maintenance.filter((m) => bucketOf(m, vehicle.mileage) === "soon"),
+    upcoming: maintenance.filter((m) => bucketOf(m, vehicle.mileage) === "upcoming"),
+  };
 
   return (
-    <AppShell title="My Car" subtitle={`${vehicle.year} ${vehicle.make} ${vehicle.model} · ${vehicle.trim}`}>
+    <AppShell title="My Car" subtitle={`${vehicleLabel(vehicle)} · ${vehicle.trim}`}>
       <div className="space-y-4">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {vehicles.map((v) => (
-            <button
-              key={v.id}
-              onClick={() => setActiveId(v.id)}
-              className={cn(
-                "shrink-0 rounded-full border px-4 py-2 text-sm font-medium",
-                v.id === activeId
-                  ? "border-primary bg-primary/15 text-primary"
-                  : "border-border bg-surface text-muted-foreground",
-              )}
-            >
-              {v.nickname}
-            </button>
-          ))}
-          <button
-            onClick={() => toast("Add vehicle form opens here")}
-            className="grid size-10 shrink-0 place-items-center rounded-full border border-dashed border-border text-muted-foreground"
-            aria-label="Add vehicle"
-          >
-            <Plus className="size-4" />
-          </button>
-        </div>
+        <VehicleSelector showNickname />
 
         <Panel>
           <div className="gradient-hero mb-4 grid h-36 place-items-center rounded-2xl border border-border text-muted-foreground">
-            <span className="text-xs">Vehicle photo</span>
+            <span className="text-xs">{vehicleLabel(vehicle)}</span>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <StatTile label="Mileage" value={km(vehicle.mileage)} />
@@ -79,25 +92,33 @@ function MyCar() {
             <StatTile label="Fuel" value={vehicle.fuelType} />
             <StatTile label="Transmission" value={vehicle.transmission} />
             <StatTile label="VIN" value={vehicle.vin} />
-            <StatTile label="Health" value={`${vehicle.healthScore}/100`} />
+            <StatTile label="Health" value={`${health.score}/100`} />
           </div>
-          <Button className="mt-4 w-full sm:w-auto" onClick={() => toast.success("Mileage updated")}>
-            <Gauge /> Update mileage
-          </Button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button onClick={() => setMileageOpen(true)}>
+              <Gauge /> Update mileage
+            </Button>
+            <Button variant="secondary" onClick={() => setScoreOpen(true)}>
+              Why {health.score}/100?
+            </Button>
+            <Button variant="secondary" onClick={() => setPassportOpen(true)}>
+              <ShieldCheck /> Vehicle Passport
+            </Button>
+          </div>
         </Panel>
 
         <Tabs defaultValue="health">
           <TabsList className="w-full justify-start overflow-x-auto">
             <TabsTrigger value="health">Health</TabsTrigger>
             <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
-            <TabsTrigger value="mileage">Mileage</TabsTrigger>
+            <TabsTrigger value="history">History</TabsTrigger>
             <TabsTrigger value="documents">Documents</TabsTrigger>
           </TabsList>
 
           <TabsContent value="health" className="mt-4 space-y-4">
             <Panel title="Estimated health by system">
               <ul className="space-y-4">
-                {healthCategories.map((c) => (
+                {health.categories.map((c) => (
                   <li key={c.name}>
                     <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                       <span className="truncate text-sm">{c.name}</span>
@@ -115,95 +136,119 @@ function MyCar() {
           </TabsContent>
 
           <TabsContent value="maintenance" className="mt-4 space-y-4">
-            {(["due", "soon", "upcoming", "completed"] as const).map((bucket) => {
-              const items = maintenance.filter((m) => m.bucket === bucket);
-              const titles = {
-                due: "Due now",
-                soon: "Due soon",
-                upcoming: "Upcoming",
-                completed: "Completed",
-              };
+            {(["due", "soon", "upcoming"] as const).map((bucket) => {
+              const items = buckets[bucket];
+              const titles = { due: "Due now", soon: "Due soon", upcoming: "Upcoming" };
               return (
                 <Panel key={bucket} title={titles[bucket]}>
-                  <ul className="divide-y divide-border">
-                    {items.map((m) => (
-                      <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">{m.type}</p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            {m.note}
-                            {m.workshop ? ` · ${m.workshop}` : ""}
-                          </p>
-                        </div>
-                        <div className="shrink-0 text-right text-xs text-muted-foreground">
-                          <p>{m.dueDate}</p>
-                          <p>{m.cost ? naira(m.cost) : km(m.dueMileage)}</p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                  {items.length === 0 ? (
+                    <EmptyState
+                      title={`Nothing ${bucket === "due" ? "overdue" : "here"}`}
+                      body="Maintenance items appear here as your mileage and service history grow."
+                      actionLabel={bucket === "upcoming" ? "Add Service Record" : undefined}
+                      onAction={bucket === "upcoming" ? () => setRecordOpen(true) : undefined}
+                    />
+                  ) : (
+                    <ul className="divide-y divide-border">
+                      {items.map((m) => (
+                        <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">{m.type}</p>
+                            <p className="truncate text-xs text-muted-foreground">{m.note}</p>
+                          </div>
+                          <div className="shrink-0 text-right text-xs text-muted-foreground">
+                            <p>{formatDate(m.dueDate)}</p>
+                            <p>{km(m.dueMileage)}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </Panel>
               );
             })}
           </TabsContent>
 
-          <TabsContent value="mileage" className="mt-4 space-y-4">
-            <Panel title="Mileage history">
-              <ul className="divide-y divide-border">
-                {mileageTrend
-                  .slice()
-                  .reverse()
-                  .map((m, i, arr) => {
-                    const prev = arr[i + 1];
-                    return (
-                      <li key={m.month} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-3 text-sm first:pt-0 last:pb-0">
-                        <span className="text-muted-foreground">{m.month} 2026</span>
-                        <span>
-                          {km(m.km)}
-                          {prev ? (
-                            <span className="ml-2 text-xs text-primary">+{(m.km - prev.km).toLocaleString()}</span>
-                          ) : null}
-                        </span>
-                      </li>
-                    );
-                  })}
-              </ul>
+          <TabsContent value="history" className="mt-4 space-y-4">
+            <Panel
+              title="Service history"
+              action={
+                <Button size="sm" variant="secondary" onClick={() => setRecordOpen(true)}>
+                  Add record
+                </Button>
+              }
+            >
+              {records.length === 0 ? (
+                <EmptyState
+                  title="No service records yet."
+                  body="Your completed AutoCare services and manually added records will appear here."
+                  actionLabel="Add Service Record"
+                  onAction={() => setRecordOpen(true)}
+                />
+              ) : (
+                <ul className="divide-y divide-border">
+                  {records.map((r) => (
+                    <li key={r.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{r.type}</p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {formatDate(r.date)} · {km(r.mileage)} · {r.workshop ?? "—"}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <VerificationBadge verification={r.verification} />
+                          <p className="mt-1 text-xs">{r.cost ? naira(r.cost) : "—"}</p>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Panel>
-            <div className="grid grid-cols-2 gap-3">
-              <StatTile label="Avg. monthly" value={km(1024)} />
-              <StatTile label="Since purchase" value={km(vehicle.mileage)} />
-            </div>
           </TabsContent>
 
           <TabsContent value="documents" className="mt-4">
             <Panel
               title="Documents"
               action={
-                <Button size="sm" variant="secondary" onClick={() => toast("Upload document")}>
-                  <FileText /> Upload
+                <Button size="sm" variant="secondary" onClick={() => setDocOpen(true)}>
+                  <FileText /> Add
                 </Button>
               }
             >
-              <ul className="divide-y divide-border">
-                {documents.map((d) => (
-                  <li key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{d.name}</p>
-                      <p className="text-xs text-muted-foreground">Expires {d.expires}</p>
-                    </div>
-                    <StatusBadge
-                      status={d.status}
-                      label={d.status === "overdue" ? "Expired" : d.status === "attention" ? "Expiring" : "Valid"}
-                    />
-                  </li>
-                ))}
-              </ul>
+              {documents.length === 0 ? (
+                <EmptyState
+                  title="No documents saved."
+                  body="Add registration, insurance and inspection documents to get expiry reminders."
+                  actionLabel="Add Document"
+                  onAction={() => setDocOpen(true)}
+                />
+              ) : (
+                <ul className="divide-y divide-border">
+                  {documents.map((d) => {
+                    const status = documentStatus(d.expires);
+                    return (
+                      <li key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{d.name}</p>
+                          <p className="text-xs text-muted-foreground">Expires {formatDate(d.expires)}</p>
+                        </div>
+                        <StatusBadge
+                          status={status}
+                          label={status === "overdue" ? "Expired" : status === "attention" ? "Expiring" : "Valid"}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </Panel>
           </TabsContent>
         </Tabs>
 
         <div className="grid grid-cols-2 gap-3">
-          <StatTile label="Fuel logs" value={`${fuelLogs.length}`} hint="Last 60 days" />
+          <StatTile label="Fuel logs" value={`${fuel.length}`} hint="This vehicle" />
           <StatTile
             label="Total spend"
             value={naira(expenses.reduce((s, e) => s + e.amount, 0))}
@@ -211,6 +256,12 @@ function MyCar() {
           />
         </div>
       </div>
+
+      <UpdateMileageDialog open={mileageOpen} onOpenChange={setMileageOpen} />
+      <AddDocumentDialog open={docOpen} onOpenChange={setDocOpen} />
+      <AddRecordDialog open={recordOpen} onOpenChange={setRecordOpen} />
+      <HealthScoreDialog open={scoreOpen} onOpenChange={setScoreOpen} health={health} vehicleName={vehicleLabel(vehicle)} />
+      <VehiclePassport open={passportOpen} onOpenChange={setPassportOpen} />
     </AppShell>
   );
 }

@@ -1,12 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { CalendarPlus, Droplets, Fuel, Plus, Wrench } from "lucide-react";
+import { CalendarPlus, Car, Droplets, Fuel, Wrench } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { Meter, Panel, StatTile, StatusBadge } from "@/components/autocare/ui";
+import {
+  DashboardSkeleton,
+  EmptyState,
+  Meter,
+  Panel,
+  StatTile,
+  StatusBadge,
+  VerificationBadge,
+} from "@/components/autocare/ui";
+import { VehicleSelector } from "@/components/autocare/VehicleSelector";
+import { HealthScoreDialog } from "@/components/autocare/HealthScoreDialog";
+import { BookingFlow, type BookingFlowPreset } from "@/components/autocare/BookingFlow";
+import { AddExpenseDialog, AddFuelDialog, AddRecordDialog, AddVehicleDialog } from "@/components/autocare/QuickForms";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
-import { km, maintenance, recentActivity, statusLabel, user, vehicles } from "@/lib/autocare-data";
-import { cn } from "@/lib/utils";
+import { useAutoCare, bucketOf } from "@/lib/autocare-store";
+import { formatDate, km, naira, relativeDay, statusLabel, user, vehicleLabel } from "@/lib/autocare-data";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -27,56 +38,73 @@ export const Route = createFileRoute("/dashboard")({
   component: Dashboard,
 });
 
-const quickActions = [
-  { label: "Book Service", icon: CalendarPlus },
-  { label: "Log Fuel", icon: Fuel },
-  { label: "Add Service", icon: Wrench },
-  { label: "Add Expense", icon: Droplets },
-];
-
 function Dashboard() {
-  const [activeId, setActiveId] = useState(vehicles[0].id);
-  const vehicle = vehicles.find((v) => v.id === activeId)!;
-  const dueNow = maintenance.filter((m) => m.bucket === "due");
-  const upcoming = maintenance.filter((m) => m.bucket === "soon" || m.bucket === "upcoming");
+  const { hydrated, vehicle, health, maintenance, records, activity } = useAutoCare();
+  const [preset, setPreset] = useState<BookingFlowPreset | undefined>();
+  const [booking, setBooking] = useState(false);
+  const [scoreOpen, setScoreOpen] = useState(false);
+  const [fuelOpen, setFuelOpen] = useState(false);
+  const [recordOpen, setRecordOpen] = useState(false);
+  const [expenseOpen, setExpenseOpen] = useState(false);
+  const [vehicleOpen, setVehicleOpen] = useState(false);
+
+  if (!hydrated) {
+    return (
+      <AppShell title="Dashboard" subtitle="Loading your garage…">
+        <DashboardSkeleton />
+      </AppShell>
+    );
+  }
+
+  if (!vehicle || !health) {
+    return (
+      <AppShell title={`Hi, ${user.name.split(" ")[0]}`} subtitle="Add a vehicle to get started">
+        <EmptyState
+          icon={<Car className="mx-auto size-6" />}
+          title="Your garage is empty."
+          body="Add your first vehicle to start tracking maintenance, service history, and vehicle health."
+          actionLabel="Add Your First Vehicle"
+          onAction={() => setVehicleOpen(true)}
+        />
+        <AddVehicleDialog open={vehicleOpen} onOpenChange={setVehicleOpen} />
+      </AppShell>
+    );
+  }
+
+  const dueNow = maintenance.filter((m) => bucketOf(m, vehicle.mileage) === "due");
+  const upcoming = maintenance.filter((m) => bucketOf(m, vehicle.mileage) !== "due");
+  const next = dueNow[0] ?? upcoming[0];
+
+  const openBooking = (p?: BookingFlowPreset) => {
+    setPreset(p);
+    setBooking(true);
+  };
+
+  const quickActions = [
+    { label: "Book Service", icon: CalendarPlus, run: () => openBooking() },
+    { label: "Log Fuel", icon: Fuel, run: () => setFuelOpen(true) },
+    { label: "Add Service", icon: Wrench, run: () => setRecordOpen(true) },
+    { label: "Add Expense", icon: Droplets, run: () => setExpenseOpen(true) },
+  ];
 
   return (
-    <AppShell title={`Hi, ${user.name.split(" ")[0]}`} subtitle="Here's how your car is doing today">
+    <AppShell title={`Hi, ${user.name.split(" ")[0]}`} subtitle={`${vehicleLabel(vehicle)} · ${vehicle.plate}`}>
       <div className="space-y-4">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {vehicles.map((v) => (
-            <button
-              key={v.id}
-              onClick={() => setActiveId(v.id)}
-              className={cn(
-                "shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-                v.id === activeId
-                  ? "border-primary bg-primary/15 text-primary"
-                  : "border-border bg-surface text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {v.year} {v.make} {v.model}
-            </button>
-          ))}
-          <Link
-            to="/my-car"
-            className="grid size-10 shrink-0 place-items-center rounded-full border border-dashed border-border text-muted-foreground"
-            aria-label="Add vehicle"
-          >
-            <Plus className="size-4" />
-          </Link>
-        </div>
+        <VehicleSelector />
 
-        <section className="gradient-hero rounded-3xl border border-border p-5 shadow-elevated sm:p-6">
+        <button
+          onClick={() => setScoreOpen(true)}
+          className="gradient-hero block w-full rounded-3xl border border-border p-5 text-left shadow-elevated sm:p-6"
+        >
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
             <div className="min-w-0">
               <p className="text-xs uppercase tracking-widest text-muted-foreground">Vehicle health</p>
               <p className="mt-1 text-5xl font-semibold tracking-tight">
-                {vehicle.healthScore}
+                {health.score}
                 <span className="text-xl text-muted-foreground">/100</span>
               </p>
               <div className="mt-3">
-                <StatusBadge status={vehicle.status} />
+                <StatusBadge status={health.status} />
               </div>
             </div>
             <div className="text-right">
@@ -86,19 +114,26 @@ function Dashboard() {
             </div>
           </div>
           <div className="mt-5">
-            <Meter value={vehicle.healthScore} status={vehicle.status} />
+            <Meter value={health.score} status={health.status} />
             <p className="mt-3 text-sm text-muted-foreground">
-              Next up: <span className="text-foreground">{dueNow[0]?.type ?? upcoming[0]?.type}</span> ·
-              due in 3 days / {km(320)} of driving
+              {next ? (
+                <>
+                  Next up: <span className="text-foreground">{next.type}</span> · due {formatDate(next.dueDate)} at{" "}
+                  {km(next.dueMileage)}
+                </>
+              ) : (
+                "No maintenance scheduled — you're all caught up."
+              )}
             </p>
+            <p className="mt-1 text-xs text-primary">Tap to see why you're rated {health.score}/100</p>
           </div>
-        </section>
+        </button>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {quickActions.map((a) => (
             <button
               key={a.label}
-              onClick={() => toast.success(`${a.label} — coming up next`, { description: "Connect a backend to save real entries." })}
+              onClick={a.run}
               className="flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-3 text-xs font-medium transition-colors hover:bg-accent"
             >
               <a.icon className="size-5 text-primary" />
@@ -115,77 +150,126 @@ function Dashboard() {
             </Link>
           }
         >
-          <ul className="space-y-3">
-            {dueNow.map((m) => (
-              <li key={m.id} className="rounded-xl border border-destructive/30 bg-destructive/10 p-3">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{m.type}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {m.dueDate} · at {km(m.dueMileage)}
-                    </p>
+          {dueNow.length === 0 ? (
+            <EmptyState title="Nothing overdue" body="Every scheduled service for this vehicle is up to date." />
+          ) : (
+            <ul className="space-y-3">
+              {dueNow.map((m) => (
+                <li key={m.id} className="rounded-xl border border-destructive/30 bg-destructive/10 p-3">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{m.type}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {formatDate(m.dueDate)} · at {km(m.dueMileage)}
+                      </p>
+                    </div>
+                    <StatusBadge status="overdue" label="Overdue" />
                   </div>
-                  <StatusBadge status="overdue" label="Overdue" />
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" asChild>
-                    <Link to="/services">Book service</Link>
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => toast.success("Marked as completed")}
-                  >
-                    Mark done
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => toast("Reminder snoozed for 7 days")}>
-                    Remind later
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => openBooking({ service: serviceFor(m.type), maintenanceId: m.id })}>
+                      Book service
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setRecordOpen(true)}>
+                      I did this myself
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
 
         <div className="grid gap-4 md:grid-cols-2">
           <Panel title="Upcoming maintenance">
-            <ul className="divide-y divide-border">
-              {upcoming.map((m) => (
-                <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{m.type}</p>
-                    <p className="truncate text-xs text-muted-foreground">{m.note}</p>
-                  </div>
-                  <div className="text-right text-xs text-muted-foreground">
-                    <p>{m.dueDate}</p>
-                    <p>{km(m.dueMileage)}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {upcoming.length === 0 ? (
+              <EmptyState
+                title="No maintenance scheduled"
+                body="Add a service record or book through AutoCare to build this vehicle's schedule."
+                actionLabel="Add Service Record"
+                onAction={() => setRecordOpen(true)}
+              />
+            ) : (
+              <ul className="divide-y divide-border">
+                {upcoming.map((m) => (
+                  <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{m.type}</p>
+                      <p className="truncate text-xs text-muted-foreground">{m.note}</p>
+                    </div>
+                    <div className="text-right text-xs text-muted-foreground">
+                      <p>{formatDate(m.dueDate)}</p>
+                      <p>{km(m.dueMileage)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
 
           <Panel title="Recent activity">
-            <ul className="space-y-3">
-              {recentActivity.map((a) => (
-                <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm">{a.label}</p>
-                    <p className="truncate text-xs text-muted-foreground">{a.detail}</p>
-                  </div>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">{a.when}</span>
-                </li>
-              ))}
-            </ul>
+            {activity.length === 0 ? (
+              <EmptyState title="No activity yet" body="Fuel logs, bookings and services appear here." />
+            ) : (
+              <ul className="space-y-3">
+                {activity.slice(0, 6).map((a) => (
+                  <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm">{a.label}</p>
+                      <p className="truncate text-xs text-muted-foreground">{a.detail}</p>
+                    </div>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">{relativeDay(a.date)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
         </div>
 
+        <Panel title="Latest service record">
+          {records.length === 0 ? (
+            <EmptyState
+              title="No service records yet."
+              body="Your completed AutoCare services and manually added records will appear here."
+              actionLabel="Add Service Record"
+              onAction={() => setRecordOpen(true)}
+            />
+          ) : (
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{records[0].type}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {formatDate(records[0].date)} · {records[0].workshop ?? "—"} ·{" "}
+                  {records[0].cost ? naira(records[0].cost) : "—"}
+                </p>
+              </div>
+              <VerificationBadge verification={records[0].verification} />
+            </div>
+          )}
+        </Panel>
+
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatTile label="Status" value={statusLabel[vehicle.status]} hint="Based on recorded data" />
-          <StatTile label="Avg. consumption" value="9.4 L/100km" hint="Last 5 fill-ups" />
-          <StatTile label="Cost / km" value="₦121" hint="Rolling 6 months" />
+          <StatTile label="Status" value={statusLabel[health.status]} hint="Based on recorded data" />
+          <StatTile label="Verified records" value={`${records.filter((r) => r.verification === "verified").length}`} hint="Booked via AutoCare" />
+          <StatTile label="Open items" value={`${maintenance.length}`} hint="Scheduled maintenance" />
         </div>
       </div>
+
+      <HealthScoreDialog open={scoreOpen} onOpenChange={setScoreOpen} health={health} vehicleName={vehicleLabel(vehicle)} />
+      <BookingFlow open={booking} onOpenChange={setBooking} preset={preset} />
+      <AddFuelDialog open={fuelOpen} onOpenChange={setFuelOpen} />
+      <AddRecordDialog open={recordOpen} onOpenChange={setRecordOpen} />
+      <AddExpenseDialog open={expenseOpen} onOpenChange={setExpenseOpen} />
     </AppShell>
   );
+}
+
+/** Maps a maintenance item to the closest marketplace service category. */
+export function serviceFor(type: string) {
+  const t = type.toLowerCase();
+  if (t.includes("tyre") || t.includes("alignment")) return "Tyre service";
+  if (t.includes("brake")) return "Brake inspection";
+  if (t.includes("oil")) return "Oil change";
+  if (t.includes("battery")) return "Battery service";
+  if (t.includes("ac") || t.includes("cabin")) return "AC repair";
+  return "General maintenance";
 }
