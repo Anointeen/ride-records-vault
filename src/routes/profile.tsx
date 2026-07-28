@@ -7,7 +7,8 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { user, vehicles } from "@/lib/autocare-data";
+import { user } from "@/lib/autocare-data";
+import { useAutoCare } from "@/lib/autocare-store";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -40,6 +41,7 @@ const settingsLinks = [
 const supportLinks = ["FAQs", "Contact support", "Report a problem", "Terms of Service", "Privacy Policy"];
 
 function Profile() {
+  const { vehicles } = useAutoCare();
   return (
     <AppShell title="Profile" subtitle={user.email}>
       <div className="space-y-4">

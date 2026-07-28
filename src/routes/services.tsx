@@ -13,7 +13,6 @@ import {
   bookingFlow,
   bookingStatusMeta,
   formatDate,
-  naira,
   providers,
   vehicleLabel,
   type Provider,
@@ -119,7 +118,7 @@ function Services() {
                           {p.verified ? <BadgeCheck className="size-4 shrink-0 text-primary" /> : null}
                         </p>
                         <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
-                          <MapPin className="size-3" /> {p.area} · {p.distanceKm} km
+                          <MapPin className="size-3" /> {p.address} · {p.distanceKm} km
                         </p>
                         <p className="mt-1 truncate text-xs text-muted-foreground">{p.services.join(" · ")}</p>
                       </div>
@@ -245,7 +244,7 @@ function Services() {
         <Panel className="fixed inset-x-3 bottom-24 z-40 md:hidden">
           <p className="text-sm font-semibold">{selected.name}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {selected.services.join(" · ")} · from {naira(selected.priceFrom)}
+            {selected.services.join(" · ")} · {selected.priceRange}
           </p>
           <div className="mt-3 flex gap-2">
             <Button size="sm" className="min-h-11" onClick={() => startBooking(selected)}>

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { Panel, StatusBadge } from "@/components/autocare/ui";
-import { notifications } from "@/lib/autocare-data";
+import { useAutoCare } from "@/lib/autocare-store";
 
 export const Route = createFileRoute("/notifications")({
   head: () => ({
@@ -23,6 +23,7 @@ export const Route = createFileRoute("/notifications")({
 });
 
 function Notifications() {
+  const { notifications } = useAutoCare();
   return (
     <AppShell title="Notifications" subtitle="Reminders, bookings and document alerts">
       <div className="space-y-3">
