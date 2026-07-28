@@ -32,7 +32,7 @@ export function VehicleSelector({ showNickname = false }: { showNickname?: boole
       ))}
       <Link
         to="/my-car"
-        search={{ add: true }}
+
         className="grid size-11 shrink-0 place-items-center rounded-full border border-dashed border-border text-muted-foreground hover:text-foreground"
         aria-label="Add vehicle"
       >
