@@ -1,0 +1,528 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  TODAY,
+  daysUntil,
+  formatDate,
+  providers,
+  seedActivity,
+  seedBookings,
+  seedDocuments,
+  seedExpenses,
+  seedFuel,
+  seedMaintenance,
+  seedNotifications,
+  seedRecords,
+  seedVehicles,
+  vehicleLabel,
+  type ActivityEntry,
+  type AppNotification,
+  type Booking,
+  type BookingStatus,
+  type Expense,
+  type FuelLog,
+  type HealthStatus,
+  type MaintenanceItem,
+  type ServiceRecord,
+  type Vehicle,
+  type VehicleDocument,
+} from "@/lib/autocare-data";
+
+const STORAGE_KEY = "autocare.state.v1";
+const SELECTED_KEY = "autocare.selectedVehicle.v1";
+
+export interface AutoCareState {
+  vehicles: Vehicle[];
+  maintenance: MaintenanceItem[];
+  records: ServiceRecord[];
+  bookings: Booking[];
+  fuel: FuelLog[];
+  expenses: Expense[];
+  documents: VehicleDocument[];
+  activity: ActivityEntry[];
+  notifications: AppNotification[];
+  shares: Record<string, string>;
+}
+
+const initialState: AutoCareState = {
+  vehicles: seedVehicles,
+  maintenance: seedMaintenance,
+  records: seedRecords,
+  bookings: seedBookings,
+  fuel: seedFuel,
+  expenses: seedExpenses,
+  documents: seedDocuments,
+  activity: seedActivity,
+  notifications: seedNotifications,
+  shares: {},
+};
+
+const uid = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+
+/* ---------------------------------- derived --------------------------------- */
+
+export type MaintenanceBucket = "due" | "soon" | "upcoming";
+
+export function bucketOf(item: MaintenanceItem, mileage: number): MaintenanceBucket {
+  const kmLeft = item.dueMileage - mileage;
+  const days = daysUntil(item.dueDate);
+  if (kmLeft <= 0 || days <= 0) return "due";
+  if (kmLeft <= 2000 || days <= 30) return "soon";
+  return "upcoming";
+}
+
+export function documentStatus(expires: string): HealthStatus {
+  const days = daysUntil(expires);
+  if (days < 0) return "overdue";
+  if (days <= 60) return "attention";
+  return "good";
+}
+
+export interface HealthBreakdownRow {
+  label: string;
+  score: number;
+  max: number;
+  detail: string;
+}
+
+export interface VehicleHealth {
+  score: number;
+  status: HealthStatus;
+  rows: HealthBreakdownRow[];
+  recommendations: string[];
+  categories: { name: string; score: number; status: HealthStatus }[];
+}
+
+const statusFromScore = (score: number): HealthStatus =>
+  score >= 85 ? "good" : score >= 65 ? "attention" : "overdue";
+
+export function computeHealth(
+  vehicle: Vehicle,
+  maintenance: MaintenanceItem[],
+  records: ServiceRecord[],
+  documents: VehicleDocument[],
+): VehicleHealth {
+  const open = maintenance.filter((m) => m.vehicleId === vehicle.id);
+  const due = open.filter((m) => bucketOf(m, vehicle.mileage) === "due");
+  const soon = open.filter((m) => bucketOf(m, vehicle.mileage) === "soon");
+  const vRecords = records.filter((r) => r.vehicleId === vehicle.id);
+  const verified = vRecords.filter((r) => r.verification === "verified");
+  const docs = documents.filter((d) => d.vehicleId === vehicle.id);
+  const expiredDocs = docs.filter((d) => documentStatus(d.expires) === "overdue");
+  const expiringDocs = docs.filter((d) => documentStatus(d.expires) === "attention");
+
+  const maintenanceScore = Math.max(0, 40 - due.length * 12 - soon.length * 3);
+  const historyScore = Math.min(20, vRecords.length * 4 + verified.length * 2);
+  const age = new Date(`${TODAY}T00:00:00`).getFullYear() - vehicle.year;
+  const mileageScore = Math.max(
+    4,
+    20 - Math.floor(vehicle.mileage / 20000) * 2 - Math.max(0, age - 5),
+  );
+  const docScore = Math.max(0, 20 - expiredDocs.length * 8 - expiringDocs.length * 3);
+
+  const score = Math.min(100, maintenanceScore + historyScore + mileageScore + docScore);
+
+  const recommendations: string[] = [];
+  for (const m of due) {
+    recommendations.push(
+      `Complete your overdue ${m.type.toLowerCase()} to improve your vehicle's maintenance status.`,
+    );
+  }
+  if (expiredDocs.length) {
+    recommendations.push(
+      `Renew ${expiredDocs.map((d) => d.name).join(", ")} — expired documents reduce your score.`,
+    );
+  }
+  if (verified.length === 0) {
+    recommendations.push(
+      "Book your next service through AutoCare to earn a Verified service record.",
+    );
+  }
+
+  const clamp = (n: number) => Math.max(20, Math.min(100, Math.round(n)));
+  const hasDue = (keyword: string) =>
+    due.some((m) => m.type.toLowerCase().includes(keyword)) ? -35 : 0;
+  const hasSoon = (keyword: string) =>
+    soon.some((m) => m.type.toLowerCase().includes(keyword)) ? -18 : 0;
+  const base = 60 + Math.round(score * 0.35);
+  const cat = (name: string, keyword: string, bias = 0) => {
+    const value = clamp(base + bias + hasDue(keyword) + hasSoon(keyword));
+    return { name, score: value, status: statusFromScore(value) };
+  };
+
+  return {
+    score,
+    status: statusFromScore(score),
+    rows: [
+      {
+        label: "Maintenance status",
+        score: maintenanceScore,
+        max: 40,
+        detail: due.length ? `${due.length} overdue, ${soon.length} due soon` : `${soon.length} due soon`,
+      },
+      {
+        label: "Service history",
+        score: historyScore,
+        max: 20,
+        detail: `${vRecords.length} records · ${verified.length} verified`,
+      },
+      {
+        label: "Mileage & age",
+        score: mileageScore,
+        max: 20,
+        detail: `${vehicle.mileage.toLocaleString("en-US")} km · ${age} years old`,
+      },
+      {
+        label: "Documents",
+        score: docScore,
+        max: 20,
+        detail: expiredDocs.length
+          ? `${expiredDocs.length} expired`
+          : expiringDocs.length
+            ? `${expiringDocs.length} expiring soon`
+            : "All valid",
+      },
+    ],
+    recommendations,
+    categories: [
+      cat("Engine", "oil", 6),
+      cat("Transmission", "transmission", 8),
+      cat("Brakes", "brake", 0),
+      cat("Tyres", "tyre", -2),
+      cat("Battery", "battery", 2),
+      cat("Suspension", "suspension", 5),
+      cat("Cooling System", "cooling", 7),
+    ],
+  };
+}
+
+/* ---------------------------------- context --------------------------------- */
+
+interface AutoCareContextValue {
+  hydrated: boolean;
+  state: AutoCareState;
+  vehicles: Vehicle[];
+  vehicle: Vehicle | null;
+  selectedVehicleId: string | null;
+  selectVehicle: (id: string) => void;
+  health: VehicleHealth | null;
+  maintenance: MaintenanceItem[];
+  records: ServiceRecord[];
+  bookings: Booking[];
+  fuel: FuelLog[];
+  expenses: Expense[];
+  documents: VehicleDocument[];
+  activity: ActivityEntry[];
+  notifications: AppNotification[];
+  addVehicle: (v: Omit<Vehicle, "id">) => string;
+  updateMileage: (vehicleId: string, mileage: number) => void;
+  addRecord: (r: Omit<ServiceRecord, "id" | "verification">) => void;
+  addFuel: (f: Omit<FuelLog, "id">) => void;
+  addExpense: (e: Omit<Expense, "id">) => void;
+  addDocument: (d: Omit<VehicleDocument, "id">) => void;
+  createBooking: (b: Omit<Booking, "id" | "ref" | "status" | "createdAt">) => Booking;
+  setBookingStatus: (id: string, status: BookingStatus) => void;
+  rescheduleBooking: (id: string, date: string, time: string) => void;
+  completeBooking: (id: string) => void;
+  createShareLink: (vehicleId: string) => string;
+  revokeShareLink: (vehicleId: string) => void;
+  resetDemoData: () => void;
+}
+
+const AutoCareContext = createContext<AutoCareContextValue | null>(null);
+
+export function AutoCareProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<AutoCareState>(initialState);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(
+    initialState.vehicles[0]?.id ?? null,
+  );
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<AutoCareState>;
+        setState({ ...initialState, ...parsed });
+      }
+      const sel = localStorage.getItem(SELECTED_KEY);
+      if (sel) setSelectedVehicleId(sel);
+    } catch {
+      /* corrupted storage — fall back to seed data */
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      /* quota — ignore */
+    }
+  }, [state, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated || !selectedVehicleId) return;
+    try {
+      localStorage.setItem(SELECTED_KEY, selectedVehicleId);
+    } catch {
+      /* ignore */
+    }
+  }, [selectedVehicleId, hydrated]);
+
+  const vehicle =
+    state.vehicles.find((v) => v.id === selectedVehicleId) ?? state.vehicles[0] ?? null;
+
+  const patch = useCallback(
+    (fn: (s: AutoCareState) => AutoCareState) => setState((s) => fn(s)),
+    [],
+  );
+
+  const pushActivity = (s: AutoCareState, vehicleId: string, label: string, detail: string) => ({
+    ...s,
+    activity: [{ id: uid("a"), vehicleId, label, detail, date: TODAY }, ...s.activity],
+  });
+
+  const value = useMemo<AutoCareContextValue>(() => {
+    const vid = vehicle?.id ?? "";
+    const scoped = <T extends { vehicleId: string }>(items: T[]) =>
+      items.filter((i) => i.vehicleId === vid);
+
+    return {
+      hydrated,
+      state,
+      vehicles: state.vehicles,
+      vehicle,
+      selectedVehicleId: vehicle?.id ?? null,
+      selectVehicle: (id) => setSelectedVehicleId(id),
+      health: vehicle
+        ? computeHealth(vehicle, state.maintenance, state.records, state.documents)
+        : null,
+      maintenance: scoped(state.maintenance),
+      records: scoped(state.records).sort((a, b) => b.date.localeCompare(a.date)),
+      bookings: scoped(state.bookings).sort((a, b) => b.date.localeCompare(a.date)),
+      fuel: scoped(state.fuel).sort((a, b) => b.date.localeCompare(a.date)),
+      expenses: scoped(state.expenses).sort((a, b) => b.date.localeCompare(a.date)),
+      documents: scoped(state.documents),
+      activity: scoped(state.activity).sort((a, b) => b.date.localeCompare(a.date)),
+      notifications: state.notifications
+        .filter((n) => n.vehicleId === null || n.vehicleId === vid)
+        .sort((a, b) => b.date.localeCompare(a.date)),
+
+      addVehicle: (v) => {
+        const id = uid("v");
+        patch((s) => ({ ...s, vehicles: [...s.vehicles, { ...v, id }] }));
+        setSelectedVehicleId(id);
+        return id;
+      },
+
+      updateMileage: (vehicleId, mileage) =>
+        patch((s) =>
+          pushActivity(
+            {
+              ...s,
+              vehicles: s.vehicles.map((v) => (v.id === vehicleId ? { ...v, mileage } : v)),
+            },
+            vehicleId,
+            `Mileage updated — ${mileage.toLocaleString("en-US")} km`,
+            "Manual entry",
+          ),
+        ),
+
+      addRecord: (r) =>
+        patch((s) =>
+          pushActivity(
+            {
+              ...s,
+              records: [{ ...r, id: uid("sr"), verification: "self" }, ...s.records],
+            },
+            r.vehicleId,
+            `Service added — ${r.type}`,
+            "Self-reported record",
+          ),
+        ),
+
+      addFuel: (f) =>
+        patch((s) =>
+          pushActivity(
+            { ...s, fuel: [{ ...f, id: uid("f") }, ...s.fuel] },
+            f.vehicleId,
+            `Fuel logged — ${f.litres} L`,
+            f.station,
+          ),
+        ),
+
+      addExpense: (e) =>
+        patch((s) => ({ ...s, expenses: [{ ...e, id: uid("e") }, ...s.expenses] })),
+
+      addDocument: (d) =>
+        patch((s) => ({ ...s, documents: [...s.documents, { ...d, id: uid("d") }] })),
+
+      createBooking: (b) => {
+        const booking: Booking = {
+          ...b,
+          id: uid("b"),
+          ref: `AC-${Math.floor(1000 + Math.random() * 8999)}`,
+          status: "pending",
+          createdAt: TODAY,
+        };
+        const provider = providers.find((p) => p.id === b.providerId);
+        patch((s) =>
+          pushActivity(
+            {
+              ...s,
+              bookings: [booking, ...s.bookings],
+              notifications: [
+                {
+                  id: uid("n"),
+                  vehicleId: b.vehicleId,
+                  title: "Booking requested",
+                  body: `${provider?.name ?? "Provider"} · ${formatDate(b.date)}, ${b.time}. Reference ${booking.ref}.`,
+                  date: TODAY,
+                  tone: "attention" as HealthStatus,
+                },
+                ...s.notifications,
+              ],
+            },
+            b.vehicleId,
+            `Service booked — ${b.service}`,
+            provider?.name ?? "AutoCare marketplace",
+          ),
+        );
+        return booking;
+      },
+
+      setBookingStatus: (id, status) =>
+        patch((s) => ({
+          ...s,
+          bookings: s.bookings.map((b) => (b.id === id ? { ...b, status } : b)),
+        })),
+
+      rescheduleBooking: (id, date, time) =>
+        patch((s) => ({
+          ...s,
+          bookings: s.bookings.map((b) => (b.id === id ? { ...b, date, time } : b)),
+        })),
+
+      /**
+       * Completing a marketplace booking is the only way a Verified record is created.
+       * It also closes the linked maintenance item and rolls the schedule forward.
+       */
+      completeBooking: (id) =>
+        patch((s) => {
+          const booking = s.bookings.find((b) => b.id === id);
+          if (!booking || booking.status === "completed") return s;
+          const provider = providers.find((p) => p.id === booking.providerId);
+          const v = s.vehicles.find((x) => x.id === booking.vehicleId);
+          const mileage = v?.mileage ?? 0;
+
+          const record: ServiceRecord = {
+            id: uid("sr"),
+            vehicleId: booking.vehicleId,
+            type: booking.service,
+            date: booking.date,
+            mileage,
+            cost: booking.price,
+            workshop: provider?.name,
+            note: booking.notes || "Completed through the AutoCare marketplace",
+            verification: "verified",
+            bookingId: booking.id,
+          };
+
+          const maintenance = booking.maintenanceId
+            ? s.maintenance.map((m) =>
+                m.id === booking.maintenanceId
+                  ? {
+                      ...m,
+                      dueMileage: mileage + m.intervalKm,
+                      dueDate: nextDueDate(booking.date, m.intervalKm),
+                      note: `Last done ${formatDate(booking.date)} · ${provider?.name ?? "AutoCare"}`,
+                    }
+                  : m,
+              )
+            : s.maintenance;
+
+          const expenses = booking.price
+            ? [
+                {
+                  id: uid("e"),
+                  vehicleId: booking.vehicleId,
+                  date: booking.date,
+                  category: "Maintenance",
+                  amount: booking.price,
+                  note: `${booking.service} · ${provider?.name ?? "AutoCare"}`,
+                },
+                ...s.expenses,
+              ]
+            : s.expenses;
+
+          return pushActivity(
+            {
+              ...s,
+              bookings: s.bookings.map((b) => (b.id === id ? { ...b, status: "completed" } : b)),
+              records: [record, ...s.records],
+              maintenance,
+              expenses,
+              notifications: [
+                {
+                  id: uid("n"),
+                  vehicleId: booking.vehicleId,
+                  title: "Verified service record added",
+                  body: `${booking.service} at ${provider?.name ?? "AutoCare partner"} is now part of your Digital Vehicle Passport.`,
+                  date: TODAY,
+                  tone: "good" as HealthStatus,
+                },
+                ...s.notifications,
+              ],
+            },
+            booking.vehicleId,
+            `Service completed — ${booking.service}`,
+            provider?.name ?? "AutoCare marketplace",
+          );
+        }),
+
+      createShareLink: (vehicleId) => {
+        const token = uid("shr").replace("shr_", "");
+        patch((s) => ({ ...s, shares: { ...s.shares, [vehicleId]: token } }));
+        return token;
+      },
+
+      revokeShareLink: (vehicleId) =>
+        patch((s) => {
+          const shares = { ...s.shares };
+          delete shares[vehicleId];
+          return { ...s, shares };
+        }),
+
+      resetDemoData: () => {
+        setState(initialState);
+        setSelectedVehicleId(initialState.vehicles[0]?.id ?? null);
+      },
+    };
+  }, [state, vehicle, hydrated, patch]);
+
+  return <AutoCareContext.Provider value={value}>{children}</AutoCareContext.Provider>;
+}
+
+function nextDueDate(from: string, intervalKm: number) {
+  const months = intervalKm >= 20000 ? 18 : intervalKm >= 15000 ? 12 : 6;
+  const d = new Date(`${from}T00:00:00`);
+  d.setMonth(d.getMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
+
+export function useAutoCare() {
+  const ctx = useContext(AutoCareContext);
+  if (!ctx) throw new Error("useAutoCare must be used inside AutoCareProvider");
+  return ctx;
+}
+
+export { vehicleLabel };
