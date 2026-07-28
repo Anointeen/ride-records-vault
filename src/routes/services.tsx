@@ -3,18 +3,22 @@ import { useMemo, useState } from "react";
 import { BadgeCheck, MapPin, Phone, Search, Star } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState, Panel, StatusBadge } from "@/components/autocare/ui";
+import { VehicleSelector } from "@/components/autocare/VehicleSelector";
+import { BookingFlow, type BookingFlowPreset } from "@/components/autocare/BookingFlow";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { bookingStages, bookings, providers, vehicles, type Provider } from "@/lib/autocare-data";
+import {
+  bookingFlow,
+  bookingStatusMeta,
+  formatDate,
+  naira,
+  providers,
+  vehicleLabel,
+  type Provider,
+} from "@/lib/autocare-data";
+import { useAutoCare } from "@/lib/autocare-store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/services")({
@@ -39,9 +43,12 @@ export const Route = createFileRoute("/services")({
 const categories = ["All", "Mechanic", "Auto Electrician", "AC Repair", "Tyre Service", "Detailing", "Towing"];
 
 function Services() {
+  const { vehicles, bookings, setBookingStatus, completeBooking } = useAutoCare();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [selected, setSelected] = useState<Provider | null>(null);
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [preset, setPreset] = useState<BookingFlowPreset | undefined>();
 
   const results = useMemo(
     () =>
@@ -49,203 +56,209 @@ function Services() {
         (p) =>
           (category === "All" || p.category === category) &&
           (p.name.toLowerCase().includes(query.toLowerCase()) ||
-            p.services.some((s) => s.toLowerCase().includes(query.toLowerCase()))),
+            p.services.some((s) => s.toLowerCase().includes(query.toLowerCase())))
       ),
     [query, category],
   );
 
+  const startBooking = (p?: Provider) => {
+    setPreset(p ? { providerId: p.id } : undefined);
+    setSelected(null);
+    setBookingOpen(true);
+  };
+
   return (
     <AppShell title="Services" subtitle="Verified workshops near Lekki, Lagos">
-      <Tabs defaultValue="find">
-        <TabsList className="w-full justify-start">
-          <TabsTrigger value="find">Find a provider</TabsTrigger>
-          <TabsTrigger value="bookings">My bookings</TabsTrigger>
-        </TabsList>
+      <div className="space-y-4">
+        <VehicleSelector />
 
-        <TabsContent value="find" className="mt-4 space-y-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search workshops or services"
-              className="h-12 pl-9"
-            />
-          </div>
+        <Tabs defaultValue="find">
+          <TabsList className="w-full justify-start">
+            <TabsTrigger value="find">Find services</TabsTrigger>
+            <TabsTrigger value="bookings">My bookings</TabsTrigger>
+          </TabsList>
 
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {categories.map((c) => (
-              <button
-                key={c}
-                onClick={() => setCategory(c)}
-                className={cn(
-                  "shrink-0 rounded-full border px-3.5 py-2 text-xs font-medium",
-                  c === category
-                    ? "border-primary bg-primary/15 text-primary"
-                    : "border-border bg-surface text-muted-foreground",
-                )}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
+          <TabsContent value="find" className="mt-4 space-y-4">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search workshops or services"
+                className="h-11 pl-9"
+              />
+            </div>
 
-          {results.length === 0 ? (
-            <EmptyState
-              title="No providers match your search"
-              body="Try a different service type or clear the filters to see all workshops nearby."
-            />
-          ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {results.map((p) => (
-                <Panel key={p.id}>
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <h3 className="truncate text-sm font-semibold">{p.name}</h3>
-                        {p.verified ? <BadgeCheck className="size-4 shrink-0 text-primary" /> : null}
-                      </div>
-                      <p className="truncate text-xs text-muted-foreground">{p.category}</p>
-                    </div>
-                    <span className="flex shrink-0 items-center gap-1 text-xs">
-                      <Star className="size-3.5 fill-warning text-warning" />
-                      {p.rating}
-                      <span className="text-muted-foreground">({p.reviews})</span>
-                    </span>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {p.services.slice(0, 3).map((s) => (
-                      <span key={s} className="rounded-full bg-secondary px-2.5 py-1 text-[11px]">
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                    <p className="truncate text-xs text-muted-foreground">
-                      {p.distanceKm} km away · {p.priceRange}
-                    </p>
-                    <Button size="sm" variant="secondary" onClick={() => setSelected(p)}>
-                      View profile
-                    </Button>
-                  </div>
-                </Panel>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {categories.map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setCategory(c)}
+                  className={cn(
+                    "min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium",
+                    c === category
+                      ? "border-primary bg-primary/15 text-primary"
+                      : "border-border bg-surface text-muted-foreground",
+                  )}
+                >
+                  {c}
+                </button>
               ))}
             </div>
-          )}
-        </TabsContent>
 
-        <TabsContent value="bookings" className="mt-4 space-y-4">
-          <Tabs defaultValue="upcoming">
-            <TabsList className="w-full justify-start">
-              <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-              <TabsTrigger value="completed">Completed</TabsTrigger>
-              <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
-            </TabsList>
-            {(["upcoming", "completed", "cancelled"] as const).map((tab) => {
-              const items = bookings.filter((b) => b.tab === tab);
-              return (
-                <TabsContent key={tab} value={tab} className="mt-4 space-y-3">
-                  {items.length === 0 ? (
-                    <EmptyState title={`No ${tab} bookings`} body="Bookings you make will appear here." />
-                  ) : (
-                    items.map((b) => (
-                      <Panel key={b.id}>
-                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold">{b.service}</p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {b.provider} · {b.vehicle}
-                            </p>
-                          </div>
-                          <StatusBadge
-                            status={tab === "cancelled" ? "overdue" : tab === "completed" ? "good" : "attention"}
-                            label={tab === "cancelled" ? "Cancelled" : bookingStages[b.stage]}
-                          />
-                        </div>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          {b.date} · {b.time} · {b.price}
+            {results.length === 0 ? (
+              <EmptyState title="No workshops match your search." body="Try another category or clear your search." />
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">
+                {results.map((p) => (
+                  <Panel key={p.id}>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
+                          {p.name}
+                          {p.verified ? <BadgeCheck className="size-4 shrink-0 text-primary" /> : null}
                         </p>
-                        {tab === "upcoming" ? (
-                          <ol className="mt-4 grid grid-cols-6 gap-1">
-                            {bookingStages.map((s, i) => (
-                              <li key={s} className="space-y-1.5">
-                                <div
-                                  className={cn(
-                                    "h-1.5 rounded-full",
-                                    i <= b.stage ? "bg-primary" : "bg-muted",
-                                  )}
-                                />
-                                <p className="text-[9px] leading-tight text-muted-foreground">{s}</p>
-                              </li>
-                            ))}
-                          </ol>
-                        ) : null}
-                      </Panel>
-                    ))
-                  )}
-                </TabsContent>
-              );
-            })}
-          </Tabs>
-        </TabsContent>
-      </Tabs>
-
-      <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {selected?.name}
-              {selected?.verified ? <BadgeCheck className="size-4 text-primary" /> : null}
-            </DialogTitle>
-            <DialogDescription>
-              {selected?.category} · {selected?.rating} ★ ({selected?.reviews} reviews)
-            </DialogDescription>
-          </DialogHeader>
-          {selected ? (
-            <div className="space-y-4">
-              <div className="gradient-hero grid h-28 place-items-center rounded-2xl border border-border text-xs text-muted-foreground">
-                Workshop photos
-              </div>
-              <div className="space-y-1.5 text-sm">
-                <p className="flex items-center gap-2 text-muted-foreground">
-                  <MapPin className="size-4" /> {selected.address}
-                </p>
-                <p className="text-muted-foreground">{selected.hours}</p>
-                <p className="text-muted-foreground">Price range: {selected.priceRange}</p>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {selected.services.map((s) => (
-                  <span key={s} className="rounded-full bg-secondary px-2.5 py-1 text-[11px]">
-                    {s}
-                  </span>
+                        <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+                          <MapPin className="size-3" /> {p.area} · {p.distanceKm} km
+                        </p>
+                        <p className="mt-1 truncate text-xs text-muted-foreground">{p.services.join(" · ")}</p>
+                      </div>
+                      <span className="flex shrink-0 items-center gap-1 text-sm">
+                        <Star className="size-4 fill-warning text-warning" />
+                        {p.rating}
+                      </span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button size="sm" className="min-h-11" onClick={() => startBooking(p)}>
+                        Book service
+                      </Button>
+                      <Button size="sm" variant="secondary" className="min-h-11" onClick={() => setSelected(p)}>
+                        View details
+                      </Button>
+                    </div>
+                  </Panel>
                 ))}
               </div>
-              <Panel title="Book this service">
-                <p className="text-xs text-muted-foreground">
-                  Vehicle: {vehicles[0].year} {vehicles[0].make} {vehicles[0].model} · Earliest slot: tomorrow
-                  09:00
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button
-                    onClick={() => {
-                      toast.success("Booking confirmed", { description: `${selected.name} · tomorrow 09:00` });
-                      setSelected(null);
-                    }}
-                  >
-                    Confirm booking
-                  </Button>
-                  <Button variant="secondary" onClick={() => toast("Calling workshop…")}>
-                    <Phone /> Call
-                  </Button>
-                  <Button variant="ghost" onClick={() => toast("Opening directions…")}>
-                    Directions
-                  </Button>
-                </div>
-              </Panel>
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+            )}
+          </TabsContent>
+
+          <TabsContent value="bookings" className="mt-4 space-y-3">
+            {bookings.length === 0 ? (
+              <EmptyState
+                title="No bookings yet."
+                body="Book a verified workshop and your service becomes a verified record automatically."
+                actionLabel="Find a workshop"
+                onAction={() => startBooking()}
+              />
+            ) : (
+              bookings.map((b) => {
+                const provider = providers.find((p) => p.id === b.providerId);
+                const vehicle = vehicles.find((v) => v.id === b.vehicleId);
+                const meta = bookingStatusMeta[b.status];
+                const stageIndex = bookingFlow.indexOf(b.status);
+                return (
+                  <Panel key={b.id}>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{b.service}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {provider?.name ?? "Workshop"} · {vehicle ? vehicleLabel(vehicle) : ""}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {formatDate(b.date)} at {b.time} · ref {b.ref}
+                        </p>
+                      </div>
+                      <StatusBadge status={meta.tone} label={meta.label} />
+                    </div>
+
+                    <ol className="mt-3 grid grid-cols-4 gap-1.5">
+                      {bookingFlow.map((s, i) => (
+                        <li key={s} className="space-y-1">
+                          <div
+                            className={cn(
+                              "h-1.5 rounded-full",
+                              stageIndex >= i && b.status !== "cancelled" ? "bg-primary" : "bg-muted",
+                            )}
+                          />
+                          <p className="truncate text-[10px] text-muted-foreground">
+                            {bookingStatusMeta[s].label}
+                          </p>
+                        </li>
+                      ))}
+                    </ol>
+
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {b.status === "pending" ? (
+                        <Button size="sm" className="min-h-11" onClick={() => setBookingStatus(b.id, "confirmed")}>
+                          Mark confirmed
+                        </Button>
+                      ) : null}
+                      {b.status === "confirmed" ? (
+                        <Button size="sm" className="min-h-11" onClick={() => setBookingStatus(b.id, "in_progress")}>
+                          Service started
+                        </Button>
+                      ) : null}
+                      {b.status === "in_progress" ? (
+                        <Button
+                          size="sm"
+                          className="min-h-11"
+                          onClick={() => {
+                            completeBooking(b.id);
+                            toast.success("Service completed", {
+                              description: "A verified record was added to your vehicle passport.",
+                            });
+                          }}
+                        >
+                          Complete & verify
+                        </Button>
+                      ) : null}
+                      {b.status !== "completed" && b.status !== "cancelled" ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="min-h-11"
+                          onClick={() => {
+                            setBookingStatus(b.id, "cancelled");
+                            toast("Booking cancelled");
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                      ) : null}
+                      {provider ? (
+                        <Button size="sm" variant="secondary" className="min-h-11" asChild>
+                          <a href={`tel:${provider.phone}`}>
+                            <Phone /> Call
+                          </a>
+                        </Button>
+                      ) : null}
+                    </div>
+                  </Panel>
+                );
+              })
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      {selected ? (
+        <Panel className="fixed inset-x-3 bottom-24 z-40 md:hidden">
+          <p className="text-sm font-semibold">{selected.name}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {selected.services.join(" · ")} · from {naira(selected.priceFrom)}
+          </p>
+          <div className="mt-3 flex gap-2">
+            <Button size="sm" className="min-h-11" onClick={() => startBooking(selected)}>
+              Book
+            </Button>
+            <Button size="sm" variant="ghost" className="min-h-11" onClick={() => setSelected(null)}>
+              Close
+            </Button>
+          </div>
+        </Panel>
+      ) : null}
+
+      <BookingFlow open={bookingOpen} onOpenChange={setBookingOpen} preset={preset} />
     </AppShell>
   );
 }
