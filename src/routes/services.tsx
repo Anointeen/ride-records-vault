@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { BadgeCheck, MapPin, Phone, Search, Star } from "lucide-react";
+import { BadgeCheck, CalendarClock, MapPin, Phone, Search, Star } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState, Panel, StatusBadge } from "@/components/autocare/ui";
 import { VehicleSelector } from "@/components/autocare/VehicleSelector";
 import { BookingFlow, type BookingFlowPreset } from "@/components/autocare/BookingFlow";
+import { RescheduleDialog } from "@/components/autocare/RescheduleDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,6 +16,7 @@ import {
   formatDate,
   providers,
   vehicleLabel,
+  type Booking,
   type Provider,
 } from "@/lib/autocare-data";
 import { useAutoCare } from "@/lib/autocare-store";
@@ -48,6 +50,7 @@ function Services() {
   const [selected, setSelected] = useState<Provider | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [preset, setPreset] = useState<BookingFlowPreset | undefined>();
+  const [rescheduling, setRescheduling] = useState<Booking | null>(null);
 
   const results = useMemo(
     () =>
@@ -211,6 +214,16 @@ function Services() {
                           Complete & verify
                         </Button>
                       ) : null}
+                      {b.status === "pending" || b.status === "confirmed" ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="min-h-11"
+                          onClick={() => setRescheduling(b)}
+                        >
+                          <CalendarClock /> Reschedule
+                        </Button>
+                      ) : null}
                       {b.status !== "completed" && b.status !== "cancelled" ? (
                         <Button
                           size="sm"
@@ -258,6 +271,7 @@ function Services() {
       ) : null}
 
       <BookingFlow open={bookingOpen} onOpenChange={setBookingOpen} preset={preset} />
+      <RescheduleDialog booking={rescheduling} onOpenChange={(o) => !o && setRescheduling(null)} />
     </AppShell>
   );
 }
