@@ -50,6 +50,7 @@ function Services() {
   const [selected, setSelected] = useState<Provider | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [preset, setPreset] = useState<BookingFlowPreset | undefined>();
+  const [rescheduling, setRescheduling] = useState<Booking | null>(null);
 
   const results = useMemo(
     () =>
