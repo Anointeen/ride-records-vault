@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Copy, Download, Link2, ShieldCheck, Trash2 } from "lucide-react";
+import { Copy, Download, Link2, Printer, ShieldCheck, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge } from "@/components/autocare/ui";
 import { bucketOf, documentStatus, useAutoCare } from "@/lib/autocare-store";
+import { printPassport } from "@/lib/passport-print";
 import { TODAY, formatDate, km, naira, vehicleLabel } from "@/lib/autocare-data";
 
 /**
