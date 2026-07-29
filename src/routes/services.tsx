@@ -214,6 +214,16 @@ function Services() {
                           Complete & verify
                         </Button>
                       ) : null}
+                      {b.status === "pending" || b.status === "confirmed" ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="min-h-11"
+                          onClick={() => setRescheduling(b)}
+                        >
+                          <CalendarClock /> Reschedule
+                        </Button>
+                      ) : null}
                       {b.status !== "completed" && b.status !== "cancelled" ? (
                         <Button
                           size="sm"
