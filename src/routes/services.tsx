@@ -16,6 +16,7 @@ import {
   formatDate,
   providers,
   vehicleLabel,
+  type Booking,
   type Provider,
 } from "@/lib/autocare-data";
 import { useAutoCare } from "@/lib/autocare-store";
