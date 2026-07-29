@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { EmptyState, Panel, StatusBadge } from "@/components/autocare/ui";
 import { VehicleSelector } from "@/components/autocare/VehicleSelector";
 import { BookingFlow, type BookingFlowPreset } from "@/components/autocare/BookingFlow";
+import { RescheduleDialog } from "@/components/autocare/RescheduleDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
