@@ -235,10 +235,22 @@ export function VehiclePassport({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-          <Button disabled={busy} onClick={download}>
-            <Download /> Download passport
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                const ok = printPassport({ vehicle, health, verified, selfReported });
+                if (!ok) toast.error("Allow pop-ups to print your passport");
+              }}
+            >
+              <Printer /> Print / PDF
+            </Button>
+            <Button disabled={busy} onClick={download}>
+              <Download /> Download
+            </Button>
+          </div>
         </DialogFooter>
+
       </DialogContent>
     </Dialog>
   );
