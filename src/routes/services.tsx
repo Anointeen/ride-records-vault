@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { BadgeCheck, MapPin, Phone, Search, Star } from "lucide-react";
+import { BadgeCheck, CalendarClock, MapPin, Phone, Search, Star } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState, Panel, StatusBadge } from "@/components/autocare/ui";
 import { VehicleSelector } from "@/components/autocare/VehicleSelector";
@@ -271,6 +271,7 @@ function Services() {
       ) : null}
 
       <BookingFlow open={bookingOpen} onOpenChange={setBookingOpen} preset={preset} />
+      <RescheduleDialog booking={rescheduling} onOpenChange={(o) => !o && setRescheduling(null)} />
     </AppShell>
   );
 }
