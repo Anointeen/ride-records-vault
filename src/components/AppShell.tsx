@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bell, Car, Gauge, ListChecks, User, Wrench } from "lucide-react";
+import { ArrowLeft, Bell, Car, Gauge, ListChecks, User, Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -17,10 +17,15 @@ export function AppShell({
   title,
   subtitle,
   children,
+  backTo,
+  backLabel = "Back",
 }: {
   title: string;
   subtitle?: string;
   children: ReactNode;
+  /** When set, a back link is rendered above the page title. */
+  backTo?: string;
+  backLabel?: string;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -66,6 +71,15 @@ export function AppShell({
         <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
           <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3.5 sm:px-6">
             <div className="min-w-0">
+              {backTo ? (
+                <Link
+                  to={backTo}
+                  className="mb-0.5 inline-flex min-h-6 items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <ArrowLeft className="size-3.5 shrink-0" />
+                  <span className="truncate">{backLabel}</span>
+                </Link>
+              ) : null}
               <h1 className="truncate text-lg font-semibold tracking-tight sm:text-xl">{title}</h1>
               {subtitle ? (
                 <p className="truncate text-xs text-muted-foreground sm:text-sm">{subtitle}</p>

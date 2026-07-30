@@ -1,0 +1,504 @@
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { Check, ChevronRight, ShieldCheck } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { Panel, StatTile } from "@/components/autocare/ui";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  currencies,
+  emailValid,
+  languages,
+  phoneValid,
+  useAccountSettings,
+  type AccountSettings,
+} from "@/lib/account-settings";
+import { useAutoCare } from "@/lib/autocare-store";
+
+const sections = {
+  personal: { title: "Personal information", blurb: "Your name and contact details." },
+  security: { title: "Password & security", blurb: "Sign-in protection for your account." },
+  notifications: { title: "Notifications", blurb: "Choose which reminders you receive." },
+  appearance: { title: "Appearance", blurb: "Light, Dark or follow your device." },
+  language: { title: "Language", blurb: "Language used across AutoCare." },
+  currency: { title: "Currency", blurb: "Currency for fuel, expenses and quotes." },
+  location: { title: "Location", blurb: "Used to find nearby workshops." },
+  privacy: { title: "Privacy", blurb: "Control what is shared and analysed." },
+  subscription: { title: "Subscription", blurb: "Your AutoCare plan." },
+} as const;
+
+type SectionKey = keyof typeof sections;
+
+export const Route = createFileRoute("/account/$section")({
+  head: ({ params }) => {
+    const meta = sections[params.section as SectionKey];
+    const title = `${meta ? meta.title : "Account"} | AutoCare`;
+    const description = meta
+      ? `${meta.blurb} Manage this setting in your AutoCare account.`
+      : "Manage your AutoCare account settings.";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+        { name: "robots", content: "noindex" },
+      ],
+    };
+  },
+  component: AccountSection,
+});
+
+/** Sticky, always-reachable Save / Cancel bar (mobile-safe). */
+function ActionBar({
+  dirty,
+  onSave,
+  onCancel,
+}: {
+  dirty: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="sticky bottom-20 z-10 -mx-4 mt-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 md:bottom-0">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button variant="secondary" className="min-h-11 w-full sm:w-auto" onClick={onCancel} disabled={!dirty}>
+          Cancel
+        </Button>
+        <Button className="min-h-11 w-full sm:w-auto" onClick={onSave} disabled={!dirty}>
+          <Check /> Save changes
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Field({
+  id,
+  label,
+  hint,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function ToggleRow({
+  id,
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-3.5 first:pt-0 last:pb-0">
+      <div className="min-w-0">
+        <Label htmlFor={id} className="text-sm">
+          {label}
+        </Label>
+        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+      </div>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} aria-describedby={`${id}-desc`} />
+      <span id={`${id}-desc`} className="sr-only">
+        {description}
+      </span>
+    </li>
+  );
+}
+
+function AccountSection() {
+  const { section } = Route.useParams();
+  const navigate = useNavigate();
+  const meta = sections[section as SectionKey];
+  const { settings, save, loaded } = useAccountSettings();
+  const { vehicles } = useAutoCare();
+  const [draft, setDraft] = useState<AccountSettings>(settings);
+
+  useEffect(() => {
+    setDraft(settings);
+  }, [settings]);
+
+  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(settings), [draft, settings]);
+
+  if (!meta) {
+    return (
+      <AppShell title="Account" subtitle="Setting not found" backTo="/profile" backLabel="Profile">
+        <Panel title="Not found">
+          <p className="text-sm text-muted-foreground">
+            That account setting doesn't exist.{" "}
+            <Link to="/profile" className="text-primary underline">
+              Return to your profile
+            </Link>
+            .
+          </p>
+        </Panel>
+      </AppShell>
+    );
+  }
+
+  const errors = {
+    fullName: draft.fullName.trim().length < 2 ? "Enter your full name." : "",
+    email: emailValid(draft.email) ? "" : "Enter a valid email address.",
+    phone: phoneValid(draft.phone) ? "" : "Enter a valid phone number.",
+  };
+  const hasErrors = Object.values(errors).some(Boolean);
+
+  const commit = () => {
+    if (hasErrors) {
+      toast.error("Fix the highlighted fields before saving");
+      return;
+    }
+    save(draft);
+    toast.success(`${meta.title} saved`);
+  };
+
+  const set = <K extends keyof AccountSettings>(key: K, value: AccountSettings[K]) =>
+    setDraft((d) => ({ ...d, [key]: value }));
+
+  return (
+    <AppShell title={meta.title} subtitle={meta.blurb} backTo="/profile" backLabel="Profile">
+      {!loaded ? (
+        <div className="space-y-3">
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-40 w-full rounded-2xl" />
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {section === "personal" && (
+            <>
+              <Panel title="Your details">
+                <form
+                  className="grid gap-4 sm:grid-cols-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    commit();
+                  }}
+                >
+                  <Field id="fullName" label="Full name" error={errors.fullName}>
+                    <Input
+                      id="fullName"
+                      className="w-full"
+                      value={draft.fullName}
+                      autoComplete="name"
+                      aria-invalid={!!errors.fullName}
+                      aria-describedby={errors.fullName ? "fullName-error" : undefined}
+                      onChange={(e) => set("fullName", e.target.value)}
+                    />
+                  </Field>
+                  <Field id="email" label="Email address" error={errors.email}>
+                    <Input
+                      id="email"
+                      type="email"
+                      inputMode="email"
+                      className="w-full"
+                      value={draft.email}
+                      autoComplete="email"
+                      aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? "email-error" : undefined}
+                      onChange={(e) => set("email", e.target.value)}
+                    />
+                  </Field>
+                  <Field id="phone" label="Phone number" hint="Used for booking updates." error={errors.phone}>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      inputMode="tel"
+                      className="w-full"
+                      value={draft.phone}
+                      autoComplete="tel"
+                      aria-invalid={!!errors.phone}
+                      aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
+                      onChange={(e) => set("phone", e.target.value)}
+                    />
+                  </Field>
+                  <button type="submit" className="sr-only">
+                    Save changes
+                  </button>
+                </form>
+              </Panel>
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+            </>
+          )}
+
+          {section === "security" && (
+            <>
+              <Panel title="Change password">
+                <form
+                  className="grid gap-4 sm:grid-cols-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    toast.success("Password updated on this device");
+                    (e.currentTarget as HTMLFormElement).reset();
+                  }}
+                >
+                  <Field id="current-password" label="Current password">
+                    <Input id="current-password" type="password" autoComplete="current-password" className="w-full" required />
+                  </Field>
+                  <Field id="new-password" label="New password" hint="At least 8 characters.">
+                    <Input
+                      id="new-password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      aria-describedby="new-password-hint"
+                      className="w-full"
+                      required
+                    />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <Button type="submit" className="min-h-11 w-full sm:w-auto">
+                      Update password
+                    </Button>
+                  </div>
+                </form>
+              </Panel>
+              <Panel title="Two-factor authentication">
+                <ul className="divide-y divide-border">
+                  <ToggleRow
+                    id="two-factor"
+                    label="Require a code at sign-in"
+                    description="Adds a one-time code sent to your email."
+                    checked={draft.security.twoFactor}
+                    onChange={(v) => set("security", { ...draft.security, twoFactor: v })}
+                  />
+                </ul>
+              </Panel>
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+            </>
+          )}
+
+          {section === "notifications" && (
+            <>
+              <Panel title="Reminders">
+                <ul className="divide-y divide-border">
+                  <ToggleRow
+                    id="notify-maintenance"
+                    label="Maintenance reminders"
+                    description="Alerts when a service is due or overdue."
+                    checked={draft.notifications.maintenance}
+                    onChange={(v) => set("notifications", { ...draft.notifications, maintenance: v })}
+                  />
+                  <ToggleRow
+                    id="notify-bookings"
+                    label="Booking updates"
+                    description="Status changes for workshop bookings."
+                    checked={draft.notifications.bookings}
+                    onChange={(v) => set("notifications", { ...draft.notifications, bookings: v })}
+                  />
+                  <ToggleRow
+                    id="notify-documents"
+                    label="Document expiry alerts"
+                    description="Insurance, roadworthiness and licence expiry."
+                    checked={draft.notifications.documents}
+                    onChange={(v) => set("notifications", { ...draft.notifications, documents: v })}
+                  />
+                  <ToggleRow
+                    id="notify-news"
+                    label="Product news"
+                    description="Occasional updates about new AutoCare features."
+                    checked={draft.notifications.news}
+                    onChange={(v) => set("notifications", { ...draft.notifications, news: v })}
+                  />
+                </ul>
+              </Panel>
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+            </>
+          )}
+
+          {section === "appearance" && (
+            <Panel title="Theme">
+              <p className="mb-3 text-xs text-muted-foreground">
+                Choose Light, Dark, or follow your device setting. Saved on this device.
+              </p>
+              <ThemeToggle showLabels className="w-full justify-between sm:w-auto sm:justify-start" />
+            </Panel>
+          )}
+
+          {(section === "language" || section === "currency") && (
+            <>
+              <Panel title={section === "language" ? "App language" : "Display currency"}>
+                <RadioGroup
+                  className="gap-0 divide-y divide-border"
+                  value={section === "language" ? draft.language : draft.currency}
+                  onValueChange={(v) => set(section === "language" ? "language" : "currency", v)}
+                  aria-label={section === "language" ? "App language" : "Display currency"}
+                >
+                  {(section === "language" ? languages : currencies).map((o) => (
+                    <div key={o.value} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-3.5">
+                      <RadioGroupItem id={`opt-${o.value}`} value={o.value} />
+                      <Label htmlFor={`opt-${o.value}`} className="min-w-0 break-words text-sm font-normal">
+                        {o.label}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </Panel>
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+            </>
+          )}
+
+          {section === "location" && (
+            <>
+              <Panel title="Where you drive">
+                <form
+                  className="grid gap-4 sm:grid-cols-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    commit();
+                  }}
+                >
+                  <Field id="city" label="City">
+                    <Input id="city" className="w-full" value={draft.city} onChange={(e) => set("city", e.target.value)} />
+                  </Field>
+                  <Field id="state" label="State / region">
+                    <Input id="state" className="w-full" value={draft.state} onChange={(e) => set("state", e.target.value)} />
+                  </Field>
+                  <Field id="country" label="Country" hint="Used to rank nearby workshops first.">
+                    <Input
+                      id="country"
+                      className="w-full"
+                      value={draft.country}
+                      aria-describedby="country-hint"
+                      onChange={(e) => set("country", e.target.value)}
+                    />
+                  </Field>
+                  <button type="submit" className="sr-only">
+                    Save changes
+                  </button>
+                </form>
+              </Panel>
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+            </>
+          )}
+
+          {section === "privacy" && (
+            <>
+              <Panel title="Data & sharing">
+                <ul className="divide-y divide-border">
+                  <ToggleRow
+                    id="privacy-share"
+                    label="Allow passport share links"
+                    description="Lets you generate read-only links to a vehicle's history."
+                    checked={draft.privacy.shareHistory}
+                    onChange={(v) => set("privacy", { ...draft.privacy, shareHistory: v })}
+                  />
+                  <ToggleRow
+                    id="privacy-analytics"
+                    label="Usage analytics"
+                    description="Anonymous product analytics to improve AutoCare."
+                    checked={draft.privacy.analytics}
+                    onChange={(v) => set("privacy", { ...draft.privacy, analytics: v })}
+                  />
+                  <ToggleRow
+                    id="privacy-marketing"
+                    label="Personalised offers"
+                    description="Workshop promotions based on your service history."
+                    checked={draft.privacy.marketing}
+                    onChange={(v) => set("privacy", { ...draft.privacy, marketing: v })}
+                  />
+                </ul>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Share links never include your contact details, documents or expenses.
+                </p>
+              </Panel>
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+            </>
+          )}
+
+          {section === "subscription" && (
+            <>
+              <Panel title="Current plan">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <StatTile label="Plan" value={draft.plan === "plus" ? "AutoCare Plus" : "Free"} />
+                  <StatTile label="Vehicles" value={`${vehicles.length}`} />
+                  <StatTile label="Renews" value={draft.plan === "plus" ? "Monthly" : "—"} />
+                </div>
+                <div className="mt-4 space-y-3">
+                  {[
+                    { key: "free", name: "Free", price: "₦0", perks: "1–3 vehicles, reminders, passport export" },
+                    { key: "plus", name: "AutoCare Plus", price: "₦3,500/mo", perks: "Unlimited vehicles, priority booking, PDF branding" },
+                  ].map((p) => (
+                    <button
+                      key={p.key}
+                      type="button"
+                      aria-pressed={draft.plan === p.key}
+                      onClick={() => set("plan", p.key as AccountSettings["plan"])}
+                      className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
+                        draft.plan === p.key ? "border-primary bg-primary/10" : "border-border bg-surface"
+                      }`}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">{p.name}</span>
+                        <span className="block text-xs text-muted-foreground">{p.perks}</span>
+                      </span>
+                      <span className="shrink-0 text-sm font-semibold">{p.price}</span>
+                    </button>
+                  ))}
+                </div>
+              </Panel>
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+            </>
+          )}
+
+          <Panel title="More account settings">
+            <ul className="divide-y divide-border">
+              {(Object.keys(sections) as SectionKey[])
+                .filter((k) => k !== section)
+                .map((k) => (
+                  <li key={k}>
+                    <button
+                      type="button"
+                      onClick={() => navigate({ to: "/account/$section", params: { section: k } })}
+                      className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-left text-sm"
+                    >
+                      <span className="truncate">{sections[k].title}</span>
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </Panel>
+
+          <p className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 pb-2 text-xs text-muted-foreground">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0" />
+            <span>Settings are stored on this device until Cloud accounts are enabled.</span>
+          </p>
+        </div>
+      )}
+    </AppShell>
+  );
+}
