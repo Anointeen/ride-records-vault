@@ -30,15 +30,23 @@ export const Route = createFileRoute("/profile")({
 });
 
 const settingsLinks = [
-  "Personal information",
-  "Language & currency",
-  "Location",
-  "Privacy",
-  "Security",
-  "Subscription",
-];
+  { section: "personal", label: "Personal information" },
+  { section: "security", label: "Password & security" },
+  { section: "notifications", label: "Notifications" },
+  { section: "appearance", label: "Appearance" },
+  { section: "language", label: "Language" },
+  { section: "currency", label: "Currency" },
+  { section: "location", label: "Location" },
+  { section: "privacy", label: "Privacy" },
+  { section: "subscription", label: "Subscription" },
+] as const;
 
-const supportLinks = ["FAQs", "Contact support", "Report a problem", "Terms of Service", "Privacy Policy"];
+const supportLinks = [
+  { section: "faqs", label: "FAQs" },
+  { section: "contact", label: "Contact support" },
+  { section: "report", label: "Report a problem" },
+  { section: "help-center", label: "Help centre" },
+] as const;
 
 function Profile() {
   const { vehicles } = useAutoCare();
@@ -93,15 +101,16 @@ function Profile() {
 
         <Panel title="Account">
           <ul className="divide-y divide-border">
-            {settingsLinks.map((label) => (
-              <li key={label}>
-                <button
-                  onClick={() => toast(`${label} settings`)}
-                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3.5 text-left text-sm"
+            {settingsLinks.map(({ section, label }) => (
+              <li key={section}>
+                <Link
+                  to="/account/$section"
+                  params={{ section }}
+                  className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3.5 text-left text-sm"
                 >
                   <span className="truncate">{label}</span>
-                  <ChevronRight className="size-4 text-muted-foreground" />
-                </button>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Link>
               </li>
             ))}
           </ul>
@@ -109,15 +118,16 @@ function Profile() {
 
         <Panel title="Help & support">
           <ul className="divide-y divide-border">
-            {supportLinks.map((label) => (
-              <li key={label}>
-                <button
-                  onClick={() => toast(label)}
-                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3.5 text-left text-sm"
+            {supportLinks.map(({ section, label }) => (
+              <li key={section}>
+                <Link
+                  to="/support/$section"
+                  params={{ section }}
+                  className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3.5 text-left text-sm"
                 >
                   <span className="truncate">{label}</span>
-                  <ChevronRight className="size-4 text-muted-foreground" />
-                </button>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Link>
               </li>
             ))}
           </ul>

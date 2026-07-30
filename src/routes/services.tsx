@@ -51,6 +51,20 @@ function Services() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [preset, setPreset] = useState<BookingFlowPreset | undefined>();
   const [rescheduling, setRescheduling] = useState<Booking | null>(null);
+  const [bookingFilter, setBookingFilter] = useState<"upcoming" | "active" | "completed" | "cancelled">(
+    "upcoming",
+  );
+
+  const bookingGroups = useMemo(
+    () => ({
+      upcoming: bookings.filter((b) => b.status === "pending" || b.status === "confirmed"),
+      active: bookings.filter((b) => b.status === "in_progress"),
+      completed: bookings.filter((b) => b.status === "completed"),
+      cancelled: bookings.filter((b) => b.status === "cancelled"),
+    }),
+    [bookings],
+  );
+  const visibleBookings = bookingGroups[bookingFilter];
 
   const results = useMemo(
     () =>
@@ -145,15 +159,40 @@ function Services() {
           </TabsContent>
 
           <TabsContent value="bookings" className="mt-4 space-y-3">
-            {bookings.length === 0 ? (
+            <div
+              role="tablist"
+              aria-label="Booking status"
+              className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+            >
+              {(["upcoming", "active", "completed", "cancelled"] as const).map((key) => (
+                <button
+                  key={key}
+                  role="tab"
+                  aria-selected={bookingFilter === key}
+                  onClick={() => setBookingFilter(key)}
+                  className={cn(
+                    "min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-medium capitalize transition-colors",
+                    bookingFilter === key
+                      ? "border-primary bg-primary/15 text-primary"
+                      : "border-border bg-surface text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {key} ({bookingGroups[key].length})
+                </button>
+              ))}
+            </div>
+
+            {visibleBookings.length === 0 ? (
               <EmptyState
-                title="No bookings yet."
+                title={
+                  bookings.length === 0 ? "No bookings yet." : `No ${bookingFilter} bookings.`
+                }
                 body="Book a verified workshop and your service becomes a verified record automatically."
                 actionLabel="Find a workshop"
                 onAction={() => startBooking()}
               />
             ) : (
-              bookings.map((b) => {
+              visibleBookings.map((b) => {
                 const provider = providers.find((p) => p.id === b.providerId);
                 const vehicle = vehicles.find((v) => v.id === b.vehicleId);
                 const meta = bookingStatusMeta[b.status];
