@@ -225,7 +225,10 @@ interface AutoCareContextValue {
   notifications: AppNotification[];
   addVehicle: (v: Omit<Vehicle, "id">) => string;
   updateMileage: (vehicleId: string, mileage: number) => void;
-  addRecord: (r: Omit<ServiceRecord, "id" | "verification">) => void;
+  addRecord: (
+    r: Omit<ServiceRecord, "id" | "verification">,
+    opts?: { maintenanceId?: string },
+  ) => void;
   addFuel: (f: Omit<FuelLog, "id">) => void;
   addExpense: (e: Omit<Expense, "id">) => void;
   addDocument: (d: Omit<VehicleDocument, "id">) => void;
