@@ -480,9 +480,15 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
             bookingId: booking.id,
           };
 
-          const maintenance = booking.maintenanceId
+          // A booking made straight from the marketplace has no maintenanceId, so
+          // fall back to matching the schedule item the service clearly covers.
+          const target = booking.maintenanceId
+            ? s.maintenance.find((m) => m.id === booking.maintenanceId)
+            : matchMaintenance(s.maintenance, booking.vehicleId, booking.service);
+
+          const maintenance = target
             ? s.maintenance.map((m) =>
-                m.id === booking.maintenanceId
+                m.id === target.id
                   ? {
                       ...m,
                       dueMileage: mileage + m.intervalKm,
