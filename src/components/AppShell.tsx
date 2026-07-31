@@ -3,6 +3,7 @@ import { ArrowLeft, Bell, Car, Gauge, ListChecks, User, Wrench } from "lucide-re
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useAutoCare } from "@/lib/autocare-store";
 
 const nav = [
   { to: "/dashboard", label: "Home", icon: Gauge },
@@ -28,6 +29,7 @@ export function AppShell({
   backLabel?: string;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { notifications } = useAutoCare();
 
   return (
     <div className="min-h-dvh bg-background">
@@ -90,11 +92,20 @@ export function AppShell({
               <ThemeToggle />
               <Link
                 to="/notifications"
-                aria-label="Notifications"
+                aria-label={
+                  notifications.length
+                    ? `Notifications, ${notifications.length} unread`
+                    : "Notifications"
+                }
                 className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface text-foreground transition-colors hover:bg-accent"
               >
                 <Bell className="size-5" />
-                <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-destructive" />
+                {notifications.length ? (
+                  <span
+                    aria-hidden
+                    className="absolute right-2.5 top-2.5 size-2 rounded-full bg-destructive"
+                  />
+                ) : null}
               </Link>
             </div>
 
