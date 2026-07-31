@@ -144,6 +144,25 @@ function Services() {
                         {p.rating}
                       </span>
                     </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1">
+                        <Star className="size-3 fill-warning text-warning" />
+                        {p.rating} · {p.reviews} reviews
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-muted-foreground">
+                        {p.completedJobs.toLocaleString("en-US")} jobs completed
+                      </span>
+                      {p.verified ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 font-medium text-primary">
+                          <BadgeCheck className="size-3" /> Verified Provider
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-muted-foreground">
+                          Unverified
+                        </span>
+                      )}
+                    </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button size="sm" className="min-h-11" onClick={() => startBooking(p)}>
                         Book service
