@@ -81,10 +81,15 @@ function Dashboard() {
     setBooking(true);
   };
 
+  const openRecord = (p?: { type?: string; maintenanceId?: string }) => {
+    setRecordPreset(p);
+    setRecordOpen(true);
+  };
+
   const quickActions = [
     { label: "Book Service", icon: CalendarPlus, run: () => openBooking() },
     { label: "Log Fuel", icon: Fuel, run: () => setFuelOpen(true) },
-    { label: "Add Service", icon: Wrench, run: () => setRecordOpen(true) },
+    { label: "Add Service", icon: Wrench, run: () => openRecord() },
     { label: "Add Expense", icon: Droplets, run: () => setExpenseOpen(true) },
   ];
 
