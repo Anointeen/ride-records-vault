@@ -568,6 +568,42 @@ function nextDueDate(from: string, intervalKm: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** Keywords shared by marketplace services, owner-typed service names and schedule items. */
+const MAINTENANCE_KEYWORDS = [
+  "oil",
+  "brake",
+  "tyre",
+  "tire",
+  "battery",
+  "filter",
+  "alignment",
+  "suspension",
+  "cooling",
+  "detail",
+  "ac",
+];
+
+/**
+ * Finds the scheduled maintenance item a completed service most likely closes,
+ * so the schedule (and therefore the health score) stays in sync.
+ */
+function matchMaintenance(
+  maintenance: MaintenanceItem[],
+  vehicleId: string,
+  serviceName: string,
+) {
+  const name = serviceName.toLowerCase();
+  const words = MAINTENANCE_KEYWORDS.filter((k) => name.includes(k));
+  if (words.length === 0) return undefined;
+  const items = maintenance.filter((m) => m.vehicleId === vehicleId);
+  return items.find((m) => {
+    const type = m.type.toLowerCase();
+    return words.some((w) => type.includes(w));
+  });
+}
+
+
+
 export function useAutoCare() {
   const ctx = useContext(AutoCareContext);
   if (!ctx) throw new Error("useAutoCare must be used inside AutoCareProvider");
