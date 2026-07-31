@@ -20,6 +20,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SupportSectionRouteImport } from './routes/support.$section'
 import { Route as PassportTokenRouteImport } from './routes/passport.$token'
 import { Route as AccountSectionRouteImport } from './routes/account.$section'
+import { Route as PassportVehicleVehicleIdRouteImport } from './routes/passport.vehicle.$vehicleId'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
@@ -76,6 +77,12 @@ const AccountSectionRoute = AccountSectionRouteImport.update({
   path: '/account/$section',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PassportVehicleVehicleIdRoute =
+  PassportVehicleVehicleIdRouteImport.update({
+    id: '/passport/vehicle/$vehicleId',
+    path: '/passport/vehicle/$vehicleId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/account/$section': typeof AccountSectionRoute
   '/passport/$token': typeof PassportTokenRoute
   '/support/$section': typeof SupportSectionRoute
+  '/passport/vehicle/$vehicleId': typeof PassportVehicleVehicleIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,6 +110,7 @@ export interface FileRoutesByTo {
   '/account/$section': typeof AccountSectionRoute
   '/passport/$token': typeof PassportTokenRoute
   '/support/$section': typeof SupportSectionRoute
+  '/passport/vehicle/$vehicleId': typeof PassportVehicleVehicleIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +125,7 @@ export interface FileRoutesById {
   '/account/$section': typeof AccountSectionRoute
   '/passport/$token': typeof PassportTokenRoute
   '/support/$section': typeof SupportSectionRoute
+  '/passport/vehicle/$vehicleId': typeof PassportVehicleVehicleIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
     | '/account/$section'
     | '/passport/$token'
     | '/support/$section'
+    | '/passport/vehicle/$vehicleId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/account/$section'
     | '/passport/$token'
     | '/support/$section'
+    | '/passport/vehicle/$vehicleId'
   id:
     | '__root__'
     | '/'
@@ -157,6 +169,7 @@ export interface FileRouteTypes {
     | '/account/$section'
     | '/passport/$token'
     | '/support/$section'
+    | '/passport/vehicle/$vehicleId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +184,7 @@ export interface RootRouteChildren {
   AccountSectionRoute: typeof AccountSectionRoute
   PassportTokenRoute: typeof PassportTokenRoute
   SupportSectionRoute: typeof SupportSectionRoute
+  PassportVehicleVehicleIdRoute: typeof PassportVehicleVehicleIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +266,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountSectionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/passport/vehicle/$vehicleId': {
+      id: '/passport/vehicle/$vehicleId'
+      path: '/passport/vehicle/$vehicleId'
+      fullPath: '/passport/vehicle/$vehicleId'
+      preLoaderRoute: typeof PassportVehicleVehicleIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -267,6 +288,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccountSectionRoute: AccountSectionRoute,
   PassportTokenRoute: PassportTokenRoute,
   SupportSectionRoute: SupportSectionRoute,
+  PassportVehicleVehicleIdRoute: PassportVehicleVehicleIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
