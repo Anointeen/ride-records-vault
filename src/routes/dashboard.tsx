@@ -45,6 +45,7 @@ function Dashboard() {
   const [scoreOpen, setScoreOpen] = useState(false);
   const [fuelOpen, setFuelOpen] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
+  const [recordPreset, setRecordPreset] = useState<{ type?: string; maintenanceId?: string } | undefined>();
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [vehicleOpen, setVehicleOpen] = useState(false);
 
