@@ -119,7 +119,9 @@ export function computeHealth(
   const expiringDocs = docs.filter((d) => documentStatus(d.expires) === "attention");
 
   const maintenanceScore = Math.max(0, 40 - due.length * 12 - soon.length * 3);
-  const historyScore = Math.min(20, vRecords.length * 4 + verified.length * 2);
+  const selfReported = vRecords.filter((r) => r.verification === "self");
+  // Provider-verified records count far more towards trust than self-reported ones.
+  const historyScore = Math.min(20, verified.length * 6 + selfReported.length * 2);
   const age = new Date(`${TODAY}T00:00:00`).getFullYear() - vehicle.year;
   const mileageScore = Math.max(
     4,
@@ -171,7 +173,7 @@ export function computeHealth(
         label: "Service history",
         score: historyScore,
         max: 20,
-        detail: `${vRecords.length} records · ${verified.length} verified`,
+        detail: `${verified.length} verified (6 pts each) · ${selfReported.length} self-reported (2 pts each)`,
       },
       {
         label: "Mileage & age",
