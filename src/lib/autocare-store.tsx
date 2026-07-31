@@ -580,7 +580,8 @@ const MAINTENANCE_KEYWORDS = [
   "suspension",
   "cooling",
   "detail",
-  "ac",
+  "cabin",
+  "air con",
 ];
 
 /**
