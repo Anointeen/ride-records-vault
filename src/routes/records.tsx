@@ -244,9 +244,17 @@ function Records() {
                 Your vehicle's complete digital history, built over time. Verified records carry more trust than
                 self-reported ones when selling or servicing.
               </p>
-              <Button className="mt-4 w-full sm:w-auto" onClick={() => setPassportOpen(true)}>
-                Open Vehicle Passport
-              </Button>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button asChild className="min-h-11">
+                  <Link to="/passport/vehicle/$vehicleId" params={{ vehicleId: vehicle.id }}>
+                    Open full Passport page
+                  </Link>
+                </Button>
+                <Button variant="secondary" className="min-h-11" onClick={() => setPassportOpen(true)}>
+                  Quick view
+                </Button>
+              </div>
+
             </Panel>
           </TabsContent>
         </Tabs>
