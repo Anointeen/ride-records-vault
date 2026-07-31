@@ -61,7 +61,7 @@ export function BookingFlow({
   onOpenChange: (open: boolean) => void;
   preset?: BookingFlowPreset;
 }) {
-  const { vehicles, selectedVehicleId, createBooking } = useAutoCare();
+  const { vehicles, selectedVehicleId, createBooking, selectVehicle } = useAutoCare();
   const [step, setStep] = useState(0);
   const [providerId, setProviderId] = useState<string | undefined>();
   const [service, setService] = useState<string | undefined>();
@@ -127,6 +127,9 @@ export function BookingFlow({
       notes: notes.trim() || undefined,
       maintenanceId: preset?.maintenanceId,
     });
+    // Keep the whole app on the vehicle that was just booked, so the booking,
+    // activity and (later) verified record are visible where the user expects them.
+    if (vehicleId !== selectedVehicleId) selectVehicle(vehicleId);
     setCreated(booking);
     toast.success("Booking requested", { description: `Reference ${booking.ref}` });
   };
