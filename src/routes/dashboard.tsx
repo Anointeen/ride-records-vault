@@ -129,6 +129,15 @@ function Dashboard() {
           </div>
         </button>
 
+        <Link
+          to="/passport/vehicle/$vehicleId"
+          params={{ vehicleId: vehicle.id }}
+          className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-medium text-primary"
+        >
+          <span>Digital Vehicle Passport — verified history, exportable & shareable</span>
+          <span aria-hidden>→</span>
+        </Link>
+
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {quickActions.map((a) => (
             <button

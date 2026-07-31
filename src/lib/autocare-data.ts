@@ -78,6 +78,7 @@ export interface Provider {
   category: string;
   rating: number;
   reviews: number;
+  completedJobs: number;
   distanceKm: number;
   verified: boolean;
   services: string[];
@@ -335,6 +336,7 @@ export const providers: Provider[] = [
     category: "Mechanic",
     rating: 4.8,
     reviews: 214,
+    completedJobs: 1240,
     distanceKm: 2.4,
     verified: true,
     services: ["General maintenance", "Oil change", "Brake inspection", "Brake repair"],
@@ -350,6 +352,7 @@ export const providers: Provider[] = [
     category: "Auto Electrician",
     rating: 4.6,
     reviews: 98,
+    completedJobs: 610,
     distanceKm: 3.9,
     verified: true,
     services: ["Auto electrical", "Battery service", "General maintenance"],
@@ -365,6 +368,7 @@ export const providers: Provider[] = [
     category: "AC Repair",
     rating: 4.4,
     reviews: 61,
+    completedJobs: 340,
     distanceKm: 5.1,
     verified: false,
     services: ["AC repair", "General maintenance"],
@@ -380,6 +384,7 @@ export const providers: Provider[] = [
     category: "Tyre Service",
     rating: 4.7,
     reviews: 143,
+    completedJobs: 880,
     distanceKm: 6.3,
     verified: true,
     services: ["Tyre service", "Brake inspection", "General maintenance"],
@@ -395,6 +400,7 @@ export const providers: Provider[] = [
     category: "Detailing",
     rating: 4.9,
     reviews: 76,
+    completedJobs: 470,
     distanceKm: 4.2,
     verified: true,
     services: ["Car detailing"],
@@ -410,6 +416,7 @@ export const providers: Provider[] = [
     category: "Towing",
     rating: 4.3,
     reviews: 52,
+    completedJobs: 290,
     distanceKm: 8.8,
     verified: false,
     services: ["General maintenance", "Battery service"],
