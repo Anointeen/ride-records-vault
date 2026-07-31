@@ -342,18 +342,56 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           ),
         ),
 
-      addRecord: (r) =>
-        patch((s) =>
-          pushActivity(
+      /**
+       * Owner-added record. Always self-reported. When it closes a scheduled
+       * maintenance item, that item rolls forward, and a cost becomes an expense
+       * so Records, health score and passport all stay consistent.
+       */
+      addRecord: (r, opts) =>
+        patch((s) => {
+          const target = opts?.maintenanceId
+            ? s.maintenance.find((m) => m.id === opts.maintenanceId)
+            : matchMaintenance(s.maintenance, r.vehicleId, r.type);
+
+          const maintenance = target
+            ? s.maintenance.map((m) =>
+                m.id === target.id
+                  ? {
+                      ...m,
+                      dueMileage: r.mileage + m.intervalKm,
+                      dueDate: nextDueDate(r.date, m.intervalKm),
+                      note: `Last done ${formatDate(r.date)} · self-reported`,
+                    }
+                  : m,
+              )
+            : s.maintenance;
+
+          const expenses = r.cost
+            ? [
+                {
+                  id: uid("e"),
+                  vehicleId: r.vehicleId,
+                  date: r.date,
+                  category: "Maintenance",
+                  amount: r.cost,
+                  note: `${r.type}${r.workshop ? ` · ${r.workshop}` : ""}`,
+                },
+                ...s.expenses,
+              ]
+            : s.expenses;
+
+          return pushActivity(
             {
               ...s,
               records: [{ ...r, id: uid("sr"), verification: "self" }, ...s.records],
+              maintenance,
+              expenses,
             },
             r.vehicleId,
             `Service added — ${r.type}`,
             "Self-reported record",
-          ),
-        ),
+          );
+        }),
 
       addFuel: (f) =>
         patch((s) =>
