@@ -98,7 +98,16 @@ export function UpdateMileageDialog({ open, onOpenChange }: { open: boolean; onO
   );
 }
 
-export function AddRecordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function AddRecordDialog({
+  open,
+  onOpenChange,
+  preset,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  /** Pre-fills the form when the record closes a scheduled maintenance item. */
+  preset?: { type?: string; maintenanceId?: string };
+}) {
   const { vehicle, addRecord } = useAutoCare();
   const [type, setType] = useState("");
   const [date, setDate] = useState(TODAY);
@@ -109,14 +118,14 @@ export function AddRecordDialog({ open, onOpenChange }: { open: boolean; onOpenC
 
   useEffect(() => {
     if (open && vehicle) {
-      setType("");
+      setType(preset?.type ?? "");
       setDate(TODAY);
       setMileage(String(vehicle.mileage));
       setCost("");
       setWorkshop("");
       setNote("");
     }
-  }, [open, vehicle]);
+  }, [open, vehicle, preset?.type]);
 
   return (
     <FormDialog
@@ -129,16 +138,21 @@ export function AddRecordDialog({ open, onOpenChange }: { open: boolean; onOpenC
         if (!type.trim()) return "Describe the service performed.";
         const m = Number(mileage);
         if (!Number.isFinite(m) || m <= 0) return "Enter a valid mileage.";
-        addRecord({
-          vehicleId: vehicle.id,
-          type: type.trim(),
-          date,
-          mileage: Math.round(m),
-          cost: cost ? Number(cost) : undefined,
-          workshop: workshop.trim() || undefined,
-          note: note.trim() || "Owner-added record",
+        addRecord(
+          {
+            vehicleId: vehicle.id,
+            type: type.trim(),
+            date,
+            mileage: Math.round(m),
+            cost: cost ? Number(cost) : undefined,
+            workshop: workshop.trim() || undefined,
+            note: note.trim() || "Owner-added record",
+          },
+          { maintenanceId: preset?.maintenanceId },
+        );
+        toast.success("Service record added", {
+          description: "Saved as self-reported — your schedule and score are updated.",
         });
-        toast.success("Service record added", { description: "Saved as self-reported." });
         return null;
       }}
     >

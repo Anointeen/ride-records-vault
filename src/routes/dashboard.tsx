@@ -45,6 +45,7 @@ function Dashboard() {
   const [scoreOpen, setScoreOpen] = useState(false);
   const [fuelOpen, setFuelOpen] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
+  const [recordPreset, setRecordPreset] = useState<{ type?: string; maintenanceId?: string } | undefined>();
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [vehicleOpen, setVehicleOpen] = useState(false);
 
@@ -80,10 +81,15 @@ function Dashboard() {
     setBooking(true);
   };
 
+  const openRecord = (p?: { type?: string; maintenanceId?: string }) => {
+    setRecordPreset(p);
+    setRecordOpen(true);
+  };
+
   const quickActions = [
     { label: "Book Service", icon: CalendarPlus, run: () => openBooking() },
     { label: "Log Fuel", icon: Fuel, run: () => setFuelOpen(true) },
-    { label: "Add Service", icon: Wrench, run: () => setRecordOpen(true) },
+    { label: "Add Service", icon: Wrench, run: () => openRecord() },
     { label: "Add Expense", icon: Droplets, run: () => setExpenseOpen(true) },
   ];
 
@@ -178,7 +184,11 @@ function Dashboard() {
                     <Button size="sm" onClick={() => openBooking({ service: serviceFor(m.type), maintenanceId: m.id })}>
                       Book service
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setRecordOpen(true)}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => openRecord({ type: m.type, maintenanceId: m.id })}
+                    >
                       I did this myself
                     </Button>
                   </div>
@@ -195,7 +205,7 @@ function Dashboard() {
                 title="No maintenance scheduled"
                 body="Add a service record or book through AutoCare to build this vehicle's schedule."
                 actionLabel="Add Service Record"
-                onAction={() => setRecordOpen(true)}
+                onAction={() => openRecord()}
               />
             ) : (
               <ul className="divide-y divide-border">
@@ -240,7 +250,7 @@ function Dashboard() {
               title="No service records yet."
               body="Your completed AutoCare services and manually added records will appear here."
               actionLabel="Add Service Record"
-              onAction={() => setRecordOpen(true)}
+              onAction={() => openRecord()}
             />
           ) : (
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
@@ -266,7 +276,7 @@ function Dashboard() {
       <HealthScoreDialog open={scoreOpen} onOpenChange={setScoreOpen} health={health} vehicleName={vehicleLabel(vehicle)} />
       <BookingFlow open={booking} onOpenChange={setBooking} preset={preset} />
       <AddFuelDialog open={fuelOpen} onOpenChange={setFuelOpen} />
-      <AddRecordDialog open={recordOpen} onOpenChange={setRecordOpen} />
+      <AddRecordDialog open={recordOpen} onOpenChange={setRecordOpen} preset={recordPreset} />
       <AddExpenseDialog open={expenseOpen} onOpenChange={setExpenseOpen} />
     </AppShell>
   );

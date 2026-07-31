@@ -66,6 +66,18 @@ function Services() {
   );
   const visibleBookings = bookingGroups[bookingFilter];
 
+  /** Advancing a booking must not hide it: follow it into its new status group. */
+  const advance = (id: string, status: Booking["status"]) => {
+    setBookingStatus(id, status);
+    setBookingFilter(
+      status === "in_progress"
+        ? "active"
+        : status === "cancelled"
+          ? "cancelled"
+          : "upcoming",
+    );
+  };
+
   const results = useMemo(
     () =>
       providers.filter(
@@ -249,12 +261,12 @@ function Services() {
 
                     <div className="mt-3 flex flex-wrap gap-2">
                       {b.status === "pending" ? (
-                        <Button size="sm" className="min-h-11" onClick={() => setBookingStatus(b.id, "confirmed")}>
+                        <Button size="sm" className="min-h-11" onClick={() => advance(b.id, "confirmed")}>
                           Mark confirmed
                         </Button>
                       ) : null}
                       {b.status === "confirmed" ? (
-                        <Button size="sm" className="min-h-11" onClick={() => setBookingStatus(b.id, "in_progress")}>
+                        <Button size="sm" className="min-h-11" onClick={() => advance(b.id, "in_progress")}>
                           Service started
                         </Button>
                       ) : null}
@@ -264,6 +276,7 @@ function Services() {
                           className="min-h-11"
                           onClick={() => {
                             completeBooking(b.id);
+                            setBookingFilter("completed");
                             toast.success("Service completed", {
                               description: "A verified record was added to your vehicle passport.",
                             });
@@ -288,7 +301,7 @@ function Services() {
                           variant="ghost"
                           className="min-h-11"
                           onClick={() => {
-                            setBookingStatus(b.id, "cancelled");
+                            advance(b.id, "cancelled");
                             toast("Booking cancelled");
                           }}
                         >

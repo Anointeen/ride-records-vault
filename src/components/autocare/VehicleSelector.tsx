@@ -1,6 +1,7 @@
-import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { useAutoCare } from "@/lib/autocare-store";
+import { AddVehicleDialog } from "@/components/autocare/QuickForms";
 import { vehicleLabel } from "@/lib/autocare-data";
 import { cn } from "@/lib/utils";
 
@@ -10,11 +11,16 @@ import { cn } from "@/lib/utils";
  */
 export function VehicleSelector({ showNickname = false }: { showNickname?: boolean }) {
   const { vehicles, selectedVehicleId, selectVehicle } = useAutoCare();
+  const [addOpen, setAddOpen] = useState(false);
 
   if (vehicles.length === 0) return null;
 
   return (
-    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+    <div
+      role="group"
+      aria-label="Select vehicle"
+      className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+    >
       {vehicles.map((v) => (
         <button
           key={v.id}
@@ -30,14 +36,15 @@ export function VehicleSelector({ showNickname = false }: { showNickname?: boole
           {showNickname ? v.nickname : vehicleLabel(v)}
         </button>
       ))}
-      <Link
-        to="/my-car"
-
+      <button
+        type="button"
+        onClick={() => setAddOpen(true)}
         className="grid size-11 shrink-0 place-items-center rounded-full border border-dashed border-border text-muted-foreground hover:text-foreground"
         aria-label="Add vehicle"
       >
         <Plus className="size-4" />
-      </Link>
+      </button>
+      <AddVehicleDialog open={addOpen} onOpenChange={setAddOpen} />
     </div>
   );
 }

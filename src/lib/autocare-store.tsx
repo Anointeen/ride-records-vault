@@ -225,7 +225,10 @@ interface AutoCareContextValue {
   notifications: AppNotification[];
   addVehicle: (v: Omit<Vehicle, "id">) => string;
   updateMileage: (vehicleId: string, mileage: number) => void;
-  addRecord: (r: Omit<ServiceRecord, "id" | "verification">) => void;
+  addRecord: (
+    r: Omit<ServiceRecord, "id" | "verification">,
+    opts?: { maintenanceId?: string },
+  ) => void;
   addFuel: (f: Omit<FuelLog, "id">) => void;
   addExpense: (e: Omit<Expense, "id">) => void;
   addDocument: (d: Omit<VehicleDocument, "id">) => void;
@@ -339,18 +342,56 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           ),
         ),
 
-      addRecord: (r) =>
-        patch((s) =>
-          pushActivity(
+      /**
+       * Owner-added record. Always self-reported. When it closes a scheduled
+       * maintenance item, that item rolls forward, and a cost becomes an expense
+       * so Records, health score and passport all stay consistent.
+       */
+      addRecord: (r, opts) =>
+        patch((s) => {
+          const target = opts?.maintenanceId
+            ? s.maintenance.find((m) => m.id === opts.maintenanceId)
+            : matchMaintenance(s.maintenance, r.vehicleId, r.type);
+
+          const maintenance = target
+            ? s.maintenance.map((m) =>
+                m.id === target.id
+                  ? {
+                      ...m,
+                      dueMileage: r.mileage + m.intervalKm,
+                      dueDate: nextDueDate(r.date, m.intervalKm),
+                      note: `Last done ${formatDate(r.date)} · self-reported`,
+                    }
+                  : m,
+              )
+            : s.maintenance;
+
+          const expenses = r.cost
+            ? [
+                {
+                  id: uid("e"),
+                  vehicleId: r.vehicleId,
+                  date: r.date,
+                  category: "Maintenance",
+                  amount: r.cost,
+                  note: `${r.type}${r.workshop ? ` · ${r.workshop}` : ""}`,
+                },
+                ...s.expenses,
+              ]
+            : s.expenses;
+
+          return pushActivity(
             {
               ...s,
               records: [{ ...r, id: uid("sr"), verification: "self" }, ...s.records],
+              maintenance,
+              expenses,
             },
             r.vehicleId,
             `Service added — ${r.type}`,
             "Self-reported record",
-          ),
-        ),
+          );
+        }),
 
       addFuel: (f) =>
         patch((s) =>
@@ -439,9 +480,15 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
             bookingId: booking.id,
           };
 
-          const maintenance = booking.maintenanceId
+          // A booking made straight from the marketplace has no maintenanceId, so
+          // fall back to matching the schedule item the service clearly covers.
+          const target = booking.maintenanceId
+            ? s.maintenance.find((m) => m.id === booking.maintenanceId)
+            : matchMaintenance(s.maintenance, booking.vehicleId, booking.service);
+
+          const maintenance = target
             ? s.maintenance.map((m) =>
-                m.id === booking.maintenanceId
+                m.id === target.id
                   ? {
                       ...m,
                       dueMileage: mileage + m.intervalKm,
@@ -520,6 +567,43 @@ function nextDueDate(from: string, intervalKm: number) {
   d.setMonth(d.getMonth() + months);
   return d.toISOString().slice(0, 10);
 }
+
+/** Keywords shared by marketplace services, owner-typed service names and schedule items. */
+const MAINTENANCE_KEYWORDS = [
+  "oil",
+  "brake",
+  "tyre",
+  "tire",
+  "battery",
+  "filter",
+  "alignment",
+  "suspension",
+  "cooling",
+  "detail",
+  "cabin",
+  "air con",
+];
+
+/**
+ * Finds the scheduled maintenance item a completed service most likely closes,
+ * so the schedule (and therefore the health score) stays in sync.
+ */
+function matchMaintenance(
+  maintenance: MaintenanceItem[],
+  vehicleId: string,
+  serviceName: string,
+) {
+  const name = serviceName.toLowerCase();
+  const words = MAINTENANCE_KEYWORDS.filter((k) => name.includes(k));
+  if (words.length === 0) return undefined;
+  const items = maintenance.filter((m) => m.vehicleId === vehicleId);
+  return items.find((m) => {
+    const type = m.type.toLowerCase();
+    return words.some((w) => type.includes(w));
+  });
+}
+
+
 
 export function useAutoCare() {
   const ctx = useContext(AutoCareContext);

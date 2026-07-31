@@ -3,6 +3,7 @@ import { ArrowLeft, Bell, Car, Gauge, ListChecks, User, Wrench } from "lucide-re
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useAutoCare } from "@/lib/autocare-store";
 
 const nav = [
   { to: "/dashboard", label: "Home", icon: Gauge },
@@ -28,9 +29,10 @@ export function AppShell({
   backLabel?: string;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { notifications } = useAutoCare();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       {/* Desktop / tablet sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-sidebar px-4 py-6 md:flex">
         <Link to="/dashboard" className="mb-8 flex items-center gap-2 px-2">
@@ -49,6 +51,7 @@ export function AppShell({
               <Link
                 key={item.to}
                 to={item.to}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                   active
@@ -86,14 +89,23 @@ export function AppShell({
               ) : null}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <ThemeToggle className="hidden sm:inline-flex" />
+              <ThemeToggle />
               <Link
                 to="/notifications"
-                aria-label="Notifications"
+                aria-label={
+                  notifications.length
+                    ? `Notifications, ${notifications.length} unread`
+                    : "Notifications"
+                }
                 className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface text-foreground transition-colors hover:bg-accent"
               >
                 <Bell className="size-5" />
-                <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-destructive" />
+                {notifications.length ? (
+                  <span
+                    aria-hidden
+                    className="absolute right-2.5 top-2.5 size-2 rounded-full bg-destructive"
+                  />
+                ) : null}
               </Link>
             </div>
 
@@ -112,6 +124,7 @@ export function AppShell({
               <Link
                 key={item.to}
                 to={item.to}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
                   active ? "text-primary" : "text-muted-foreground",
