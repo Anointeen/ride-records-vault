@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { BadgeCheck, CalendarClock, MapPin, Phone, Search, Star } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -47,7 +47,6 @@ function Services() {
   const { vehicles, bookings, setBookingStatus, completeBooking } = useAutoCare();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
-  const [selected, setSelected] = useState<Provider | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [preset, setPreset] = useState<BookingFlowPreset | undefined>();
   const [rescheduling, setRescheduling] = useState<Booking | null>(null);
@@ -91,7 +90,6 @@ function Services() {
 
   const startBooking = (p?: Provider) => {
     setPreset(p ? { providerId: p.id } : undefined);
-    setSelected(null);
     setBookingOpen(true);
   };
 
@@ -330,23 +328,6 @@ function Services() {
           </TabsContent>
         </Tabs>
       </div>
-
-      {selected ? (
-        <Panel className="fixed inset-x-3 bottom-24 z-40 md:hidden">
-          <p className="text-sm font-semibold">{selected.name}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {selected.services.join(" · ")} · {selected.priceRange}
-          </p>
-          <div className="mt-3 flex gap-2">
-            <Button size="sm" className="min-h-11" onClick={() => startBooking(selected)}>
-              Book
-            </Button>
-            <Button size="sm" variant="ghost" className="min-h-11" onClick={() => setSelected(null)}>
-              Close
-            </Button>
-          </div>
-        </Panel>
-      ) : null}
 
       <BookingFlow open={bookingOpen} onOpenChange={setBookingOpen} preset={preset} />
       <RescheduleDialog booking={rescheduling} onOpenChange={(o) => !o && setRescheduling(null)} />
