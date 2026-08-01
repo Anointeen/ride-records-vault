@@ -276,23 +276,25 @@ function WorkshopDetails() {
             <p className="mt-1 text-xs text-muted-foreground">{status?.detail}</p>
 
             <h3 className="mt-4 text-xs font-medium text-muted-foreground">Next available booking days</h3>
-            <ul className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
-              {days.map((d) => (
-                <li key={d.date}>
-                  <span
-                    className={cn(
-                      "block w-20 shrink-0 rounded-xl border px-2 py-2 text-center text-xs",
-                      d.available
-                        ? "border-border bg-surface"
-                        : "border-border bg-surface text-muted-foreground line-through opacity-60",
-                    )}
-                  >
-                    {formatDate(d.date).split(",")[0]}
-                    <span className="sr-only">{d.available ? " available" : " unavailable"}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="-mx-1 mt-2 min-w-0 overflow-x-auto px-1 pb-1">
+              <ul className="flex w-max gap-2">
+                {days.map((d) => (
+                  <li key={d.date} className="shrink-0">
+                    <span
+                      aria-label={`${formatDate(d.date)} ${d.available ? "available" : "unavailable"}`}
+                      className={cn(
+                        "block w-20 rounded-xl border px-2 py-2 text-center text-xs",
+                        d.available
+                          ? "border-border bg-surface"
+                          : "border-border bg-surface text-muted-foreground line-through opacity-60",
+                      )}
+                    >
+                      {formatDate(d.date).split(",")[0]}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
             <h3 className="mt-4 text-xs font-medium text-muted-foreground">Appointment slots</h3>
             <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
