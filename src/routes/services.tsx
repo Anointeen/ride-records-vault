@@ -179,10 +179,17 @@ function Services() {
                       <Button size="sm" className="min-h-11" onClick={() => startBooking(p)}>
                         Book service
                       </Button>
-                      <Button size="sm" variant="secondary" className="min-h-11" onClick={() => setSelected(p)}>
-                        View details
+                      <Button size="sm" variant="secondary" className="min-h-11" asChild>
+                        <Link
+                          to="/workshops/$providerId"
+                          params={{ providerId: p.id }}
+                          aria-label={`View details for ${p.name}`}
+                        >
+                          View details
+                        </Link>
                       </Button>
                     </div>
+
                   </Panel>
                 ))}
               </div>

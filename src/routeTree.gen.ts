@@ -17,6 +17,7 @@ import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as MyCarRouteImport } from './routes/my-car'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as WorkshopsProviderIdRouteImport } from './routes/workshops.$providerId'
 import { Route as SupportSectionRouteImport } from './routes/support.$section'
 import { Route as PassportTokenRouteImport } from './routes/passport.$token'
 import { Route as AccountSectionRouteImport } from './routes/account.$section'
@@ -62,6 +63,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkshopsProviderIdRoute = WorkshopsProviderIdRouteImport.update({
+  id: '/workshops/$providerId',
+  path: '/workshops/$providerId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SupportSectionRoute = SupportSectionRouteImport.update({
   id: '/support/$section',
   path: '/support/$section',
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/account/$section': typeof AccountSectionRoute
   '/passport/$token': typeof PassportTokenRoute
   '/support/$section': typeof SupportSectionRoute
+  '/workshops/$providerId': typeof WorkshopsProviderIdRoute
   '/passport/vehicle/$vehicleId': typeof PassportVehicleVehicleIdRoute
 }
 export interface FileRoutesByTo {
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/account/$section': typeof AccountSectionRoute
   '/passport/$token': typeof PassportTokenRoute
   '/support/$section': typeof SupportSectionRoute
+  '/workshops/$providerId': typeof WorkshopsProviderIdRoute
   '/passport/vehicle/$vehicleId': typeof PassportVehicleVehicleIdRoute
 }
 export interface FileRoutesById {
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/account/$section': typeof AccountSectionRoute
   '/passport/$token': typeof PassportTokenRoute
   '/support/$section': typeof SupportSectionRoute
+  '/workshops/$providerId': typeof WorkshopsProviderIdRoute
   '/passport/vehicle/$vehicleId': typeof PassportVehicleVehicleIdRoute
 }
 export interface FileRouteTypes {
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/account/$section'
     | '/passport/$token'
     | '/support/$section'
+    | '/workshops/$providerId'
     | '/passport/vehicle/$vehicleId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/account/$section'
     | '/passport/$token'
     | '/support/$section'
+    | '/workshops/$providerId'
     | '/passport/vehicle/$vehicleId'
   id:
     | '__root__'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/account/$section'
     | '/passport/$token'
     | '/support/$section'
+    | '/workshops/$providerId'
     | '/passport/vehicle/$vehicleId'
   fileRoutesById: FileRoutesById
 }
@@ -184,6 +196,7 @@ export interface RootRouteChildren {
   AccountSectionRoute: typeof AccountSectionRoute
   PassportTokenRoute: typeof PassportTokenRoute
   SupportSectionRoute: typeof SupportSectionRoute
+  WorkshopsProviderIdRoute: typeof WorkshopsProviderIdRoute
   PassportVehicleVehicleIdRoute: typeof PassportVehicleVehicleIdRoute
 }
 
@@ -245,6 +258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/workshops/$providerId': {
+      id: '/workshops/$providerId'
+      path: '/workshops/$providerId'
+      fullPath: '/workshops/$providerId'
+      preLoaderRoute: typeof WorkshopsProviderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/support/$section': {
       id: '/support/$section'
       path: '/support/$section'
@@ -288,18 +308,9 @@ const rootRouteChildren: RootRouteChildren = {
   AccountSectionRoute: AccountSectionRoute,
   PassportTokenRoute: PassportTokenRoute,
   SupportSectionRoute: SupportSectionRoute,
+  WorkshopsProviderIdRoute: WorkshopsProviderIdRoute,
   PassportVehicleVehicleIdRoute: PassportVehicleVehicleIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
