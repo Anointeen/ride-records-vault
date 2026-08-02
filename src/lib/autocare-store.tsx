@@ -34,6 +34,8 @@ import {
   type Vehicle,
   type VehicleDocument,
 } from "@/lib/autocare-data";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
 
 const STORAGE_KEY = "autocare.state.v1";
 const SELECTED_KEY = "autocare.selectedVehicle.v1";
