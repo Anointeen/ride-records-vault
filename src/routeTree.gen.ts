@@ -10,52 +10,22 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as ServicesRouteImport } from './routes/services'
-import { Route as RecordsRouteImport } from './routes/records'
-import { Route as ProfileRouteImport } from './routes/profile'
-import { Route as NotificationsRouteImport } from './routes/notifications'
-import { Route as MyCarRouteImport } from './routes/my-car'
-import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as WorkshopsProviderIdRouteImport } from './routes/workshops.$providerId'
-import { Route as SupportSectionRouteImport } from './routes/support.$section'
 import { Route as PassportTokenRouteImport } from './routes/passport.$token'
-import { Route as AccountSectionRouteImport } from './routes/account.$section'
-import { Route as PassportVehicleVehicleIdRouteImport } from './routes/passport.vehicle.$vehicleId'
+import { Route as AuthenticatedServicesRouteImport } from './routes/_authenticated/services'
+import { Route as AuthenticatedRecordsRouteImport } from './routes/_authenticated/records'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
+import { Route as AuthenticatedMyCarRouteImport } from './routes/_authenticated/my-car'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedSupportSectionRouteImport } from './routes/_authenticated/support.$section'
+import { Route as AuthenticatedAccountSectionRouteImport } from './routes/_authenticated/account.$section'
+import { Route as AuthenticatedPassportVehicleVehicleIdRouteImport } from './routes/_authenticated/passport.vehicle.$vehicleId'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ServicesRoute = ServicesRouteImport.update({
-  id: '/services',
-  path: '/services',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RecordsRoute = RecordsRouteImport.update({
-  id: '/records',
-  path: '/records',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfileRoute = ProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NotificationsRoute = NotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MyCarRoute = MyCarRouteImport.update({
-  id: '/my-car',
-  path: '/my-car',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -68,136 +38,169 @@ const WorkshopsProviderIdRoute = WorkshopsProviderIdRouteImport.update({
   path: '/workshops/$providerId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SupportSectionRoute = SupportSectionRouteImport.update({
-  id: '/support/$section',
-  path: '/support/$section',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PassportTokenRoute = PassportTokenRouteImport.update({
   id: '/passport/$token',
   path: '/passport/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AccountSectionRoute = AccountSectionRouteImport.update({
-  id: '/account/$section',
-  path: '/account/$section',
+const AuthenticatedServicesRoute = AuthenticatedServicesRouteImport.update({
+  id: '/_authenticated/services',
+  path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PassportVehicleVehicleIdRoute =
-  PassportVehicleVehicleIdRouteImport.update({
-    id: '/passport/vehicle/$vehicleId',
+const AuthenticatedRecordsRoute = AuthenticatedRecordsRouteImport.update({
+  id: '/_authenticated/records',
+  path: '/records',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/_authenticated/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedNotificationsRoute =
+  AuthenticatedNotificationsRouteImport.update({
+    id: '/_authenticated/notifications',
+    path: '/notifications',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthenticatedMyCarRoute = AuthenticatedMyCarRouteImport.update({
+  id: '/_authenticated/my-car',
+  path: '/my-car',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/_authenticated/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedSupportSectionRoute =
+  AuthenticatedSupportSectionRouteImport.update({
+    id: '/_authenticated/support/$section',
+    path: '/support/$section',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthenticatedAccountSectionRoute =
+  AuthenticatedAccountSectionRouteImport.update({
+    id: '/_authenticated/account/$section',
+    path: '/account/$section',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthenticatedPassportVehicleVehicleIdRoute =
+  AuthenticatedPassportVehicleVehicleIdRouteImport.update({
+    id: '/_authenticated/passport/vehicle/$vehicleId',
     path: '/passport/vehicle/$vehicleId',
     getParentRoute: () => rootRouteImport,
   } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
-  '/my-car': typeof MyCarRoute
-  '/notifications': typeof NotificationsRoute
-  '/profile': typeof ProfileRoute
-  '/records': typeof RecordsRoute
-  '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/account/$section': typeof AccountSectionRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/my-car': typeof AuthenticatedMyCarRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
+  '/profile': typeof AuthenticatedProfileRoute
+  '/records': typeof AuthenticatedRecordsRoute
+  '/services': typeof AuthenticatedServicesRoute
   '/passport/$token': typeof PassportTokenRoute
-  '/support/$section': typeof SupportSectionRoute
   '/workshops/$providerId': typeof WorkshopsProviderIdRoute
-  '/passport/vehicle/$vehicleId': typeof PassportVehicleVehicleIdRoute
+  '/account/$section': typeof AuthenticatedAccountSectionRoute
+  '/support/$section': typeof AuthenticatedSupportSectionRoute
+  '/passport/vehicle/$vehicleId': typeof AuthenticatedPassportVehicleVehicleIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
-  '/my-car': typeof MyCarRoute
-  '/notifications': typeof NotificationsRoute
-  '/profile': typeof ProfileRoute
-  '/records': typeof RecordsRoute
-  '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/account/$section': typeof AccountSectionRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/my-car': typeof AuthenticatedMyCarRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
+  '/profile': typeof AuthenticatedProfileRoute
+  '/records': typeof AuthenticatedRecordsRoute
+  '/services': typeof AuthenticatedServicesRoute
   '/passport/$token': typeof PassportTokenRoute
-  '/support/$section': typeof SupportSectionRoute
   '/workshops/$providerId': typeof WorkshopsProviderIdRoute
-  '/passport/vehicle/$vehicleId': typeof PassportVehicleVehicleIdRoute
+  '/account/$section': typeof AuthenticatedAccountSectionRoute
+  '/support/$section': typeof AuthenticatedSupportSectionRoute
+  '/passport/vehicle/$vehicleId': typeof AuthenticatedPassportVehicleVehicleIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
-  '/my-car': typeof MyCarRoute
-  '/notifications': typeof NotificationsRoute
-  '/profile': typeof ProfileRoute
-  '/records': typeof RecordsRoute
-  '/services': typeof ServicesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/account/$section': typeof AccountSectionRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/my-car': typeof AuthenticatedMyCarRoute
+  '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
+  '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/records': typeof AuthenticatedRecordsRoute
+  '/_authenticated/services': typeof AuthenticatedServicesRoute
   '/passport/$token': typeof PassportTokenRoute
-  '/support/$section': typeof SupportSectionRoute
   '/workshops/$providerId': typeof WorkshopsProviderIdRoute
-  '/passport/vehicle/$vehicleId': typeof PassportVehicleVehicleIdRoute
+  '/_authenticated/account/$section': typeof AuthenticatedAccountSectionRoute
+  '/_authenticated/support/$section': typeof AuthenticatedSupportSectionRoute
+  '/_authenticated/passport/vehicle/$vehicleId': typeof AuthenticatedPassportVehicleVehicleIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/sitemap.xml'
     | '/dashboard'
     | '/my-car'
     | '/notifications'
     | '/profile'
     | '/records'
     | '/services'
-    | '/sitemap.xml'
-    | '/account/$section'
     | '/passport/$token'
-    | '/support/$section'
     | '/workshops/$providerId'
+    | '/account/$section'
+    | '/support/$section'
     | '/passport/vehicle/$vehicleId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/sitemap.xml'
     | '/dashboard'
     | '/my-car'
     | '/notifications'
     | '/profile'
     | '/records'
     | '/services'
-    | '/sitemap.xml'
-    | '/account/$section'
     | '/passport/$token'
-    | '/support/$section'
     | '/workshops/$providerId'
+    | '/account/$section'
+    | '/support/$section'
     | '/passport/vehicle/$vehicleId'
   id:
     | '__root__'
     | '/'
-    | '/dashboard'
-    | '/my-car'
-    | '/notifications'
-    | '/profile'
-    | '/records'
-    | '/services'
     | '/sitemap.xml'
-    | '/account/$section'
+    | '/_authenticated/dashboard'
+    | '/_authenticated/my-car'
+    | '/_authenticated/notifications'
+    | '/_authenticated/profile'
+    | '/_authenticated/records'
+    | '/_authenticated/services'
     | '/passport/$token'
-    | '/support/$section'
     | '/workshops/$providerId'
-    | '/passport/vehicle/$vehicleId'
+    | '/_authenticated/account/$section'
+    | '/_authenticated/support/$section'
+    | '/_authenticated/passport/vehicle/$vehicleId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  DashboardRoute: typeof DashboardRoute
-  MyCarRoute: typeof MyCarRoute
-  NotificationsRoute: typeof NotificationsRoute
-  ProfileRoute: typeof ProfileRoute
-  RecordsRoute: typeof RecordsRoute
-  ServicesRoute: typeof ServicesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  AccountSectionRoute: typeof AccountSectionRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedMyCarRoute: typeof AuthenticatedMyCarRoute
+  AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
+  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedRecordsRoute: typeof AuthenticatedRecordsRoute
+  AuthenticatedServicesRoute: typeof AuthenticatedServicesRoute
   PassportTokenRoute: typeof PassportTokenRoute
-  SupportSectionRoute: typeof SupportSectionRoute
   WorkshopsProviderIdRoute: typeof WorkshopsProviderIdRoute
-  PassportVehicleVehicleIdRoute: typeof PassportVehicleVehicleIdRoute
+  AuthenticatedAccountSectionRoute: typeof AuthenticatedAccountSectionRoute
+  AuthenticatedSupportSectionRoute: typeof AuthenticatedSupportSectionRoute
+  AuthenticatedPassportVehicleVehicleIdRoute: typeof AuthenticatedPassportVehicleVehicleIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -207,48 +210,6 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/services': {
-      id: '/services'
-      path: '/services'
-      fullPath: '/services'
-      preLoaderRoute: typeof ServicesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/records': {
-      id: '/records'
-      path: '/records'
-      fullPath: '/records'
-      preLoaderRoute: typeof RecordsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profile': {
-      id: '/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof ProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/notifications': {
-      id: '/notifications'
-      path: '/notifications'
-      fullPath: '/notifications'
-      preLoaderRoute: typeof NotificationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/my-car': {
-      id: '/my-car'
-      path: '/my-car'
-      fullPath: '/my-car'
-      preLoaderRoute: typeof MyCarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -265,13 +226,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkshopsProviderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/support/$section': {
-      id: '/support/$section'
-      path: '/support/$section'
-      fullPath: '/support/$section'
-      preLoaderRoute: typeof SupportSectionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/passport/$token': {
       id: '/passport/$token'
       path: '/passport/$token'
@@ -279,18 +233,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PassportTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/account/$section': {
-      id: '/account/$section'
-      path: '/account/$section'
-      fullPath: '/account/$section'
-      preLoaderRoute: typeof AccountSectionRouteImport
+    '/_authenticated/services': {
+      id: '/_authenticated/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof AuthenticatedServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/passport/vehicle/$vehicleId': {
-      id: '/passport/vehicle/$vehicleId'
+    '/_authenticated/records': {
+      id: '/_authenticated/records'
+      path: '/records'
+      fullPath: '/records'
+      preLoaderRoute: typeof AuthenticatedRecordsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/notifications': {
+      id: '/_authenticated/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/my-car': {
+      id: '/_authenticated/my-car'
+      path: '/my-car'
+      fullPath: '/my-car'
+      preLoaderRoute: typeof AuthenticatedMyCarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/support/$section': {
+      id: '/_authenticated/support/$section'
+      path: '/support/$section'
+      fullPath: '/support/$section'
+      preLoaderRoute: typeof AuthenticatedSupportSectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/account/$section': {
+      id: '/_authenticated/account/$section'
+      path: '/account/$section'
+      fullPath: '/account/$section'
+      preLoaderRoute: typeof AuthenticatedAccountSectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/passport/vehicle/$vehicleId': {
+      id: '/_authenticated/passport/vehicle/$vehicleId'
       path: '/passport/vehicle/$vehicleId'
       fullPath: '/passport/vehicle/$vehicleId'
-      preLoaderRoute: typeof PassportVehicleVehicleIdRouteImport
+      preLoaderRoute: typeof AuthenticatedPassportVehicleVehicleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -298,18 +301,19 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  DashboardRoute: DashboardRoute,
-  MyCarRoute: MyCarRoute,
-  NotificationsRoute: NotificationsRoute,
-  ProfileRoute: ProfileRoute,
-  RecordsRoute: RecordsRoute,
-  ServicesRoute: ServicesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  AccountSectionRoute: AccountSectionRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedMyCarRoute: AuthenticatedMyCarRoute,
+  AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
+  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedRecordsRoute: AuthenticatedRecordsRoute,
+  AuthenticatedServicesRoute: AuthenticatedServicesRoute,
   PassportTokenRoute: PassportTokenRoute,
-  SupportSectionRoute: SupportSectionRoute,
   WorkshopsProviderIdRoute: WorkshopsProviderIdRoute,
-  PassportVehicleVehicleIdRoute: PassportVehicleVehicleIdRoute,
+  AuthenticatedAccountSectionRoute: AuthenticatedAccountSectionRoute,
+  AuthenticatedSupportSectionRoute: AuthenticatedSupportSectionRoute,
+  AuthenticatedPassportVehicleVehicleIdRoute:
+    AuthenticatedPassportVehicleVehicleIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

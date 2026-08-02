@@ -27,7 +27,7 @@ const sections = {
 
 type SectionKey = keyof typeof sections;
 
-export const Route = createFileRoute("/support/$section")({
+export const Route = createFileRoute("/_authenticated/_authenticated/support/$section")({
   head: ({ params }) => {
     const meta = sections[params.section as SectionKey];
     const title = `${meta ? meta.title : "Help & support"} | AutoCare`;

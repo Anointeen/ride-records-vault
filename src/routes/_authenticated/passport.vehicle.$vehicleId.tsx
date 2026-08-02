@@ -8,7 +8,7 @@ import { bucketOf, computeHealth, documentStatus, useAutoCare } from "@/lib/auto
 import { TODAY, formatDate, km, naira, vehicleLabel } from "@/lib/autocare-data";
 import { printPassport } from "@/lib/passport-print";
 
-export const Route = createFileRoute("/passport/vehicle/$vehicleId")({
+export const Route = createFileRoute("/_authenticated/_authenticated/passport/vehicle/$vehicleId")({
   head: () => ({
     meta: [
       { title: "Digital Vehicle Passport | AutoCare" },

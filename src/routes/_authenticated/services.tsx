@@ -22,7 +22,7 @@ import {
 import { useAutoCare } from "@/lib/autocare-store";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/services")({
+export const Route = createFileRoute("/_authenticated/_authenticated/services")({
   head: () => ({
     meta: [
       { title: "Services — Find Mechanics & Book Repairs | AutoCare" },

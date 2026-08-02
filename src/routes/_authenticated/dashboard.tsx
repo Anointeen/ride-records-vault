@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { useAutoCare, bucketOf } from "@/lib/autocare-store";
 import { formatDate, km, naira, relativeDay, statusLabel, user, vehicleLabel } from "@/lib/autocare-data";
 
-export const Route = createFileRoute("/dashboard")({
+export const Route = createFileRoute("/_authenticated/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: "AutoCare — Vehicle Health & Maintenance Dashboard" },
