@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAutoCare } from "@/lib/autocare-store";
 import { formatDate, km, naira, vehicleLabel } from "@/lib/autocare-data";
 
-export const Route = createFileRoute("/_authenticated/_authenticated/records")({
+export const Route = createFileRoute("/_authenticated/records")({
   head: () => ({
     meta: [
       { title: "Records — Service History, Fuel & Expenses | AutoCare" },

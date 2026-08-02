@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { user } from "@/lib/autocare-data";
 import { useAutoCare } from "@/lib/autocare-store";
 
-export const Route = createFileRoute("/_authenticated/_authenticated/profile")({
+export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
     meta: [
       { title: "Profile & Settings | AutoCare" },

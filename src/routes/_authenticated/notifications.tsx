@@ -4,7 +4,7 @@ import { Panel, StatusBadge } from "@/components/autocare/ui";
 import { useAutoCare } from "@/lib/autocare-store";
 import { formatShortDate } from "@/lib/autocare-data";
 
-export const Route = createFileRoute("/_authenticated/_authenticated/notifications")({
+export const Route = createFileRoute("/_authenticated/notifications")({
   head: () => ({
     meta: [
       { title: "Notifications — Reminders & Booking Updates | AutoCare" },
