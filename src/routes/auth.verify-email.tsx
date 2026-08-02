@@ -25,7 +25,7 @@ export const Route = createFileRoute("/auth/verify-email")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: VerifyEmail;
+  component: VerifyEmail,
 });
 
 function VerifyEmail() {
