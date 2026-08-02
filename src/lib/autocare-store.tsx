@@ -34,9 +34,14 @@ import {
   type Vehicle,
   type VehicleDocument,
 } from "@/lib/autocare-data";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
 
 const STORAGE_KEY = "autocare.state.v1";
 const SELECTED_KEY = "autocare.selectedVehicle.v1";
+void STORAGE_KEY;
+void SELECTED_KEY;
+
 
 export interface AutoCareState {
   vehicles: Vehicle[];
@@ -63,6 +68,21 @@ const initialState: AutoCareState = {
   notifications: seedNotifications,
   shares: {},
 };
+
+/** A brand-new account starts with an empty garage — no demo data. */
+const emptyState: AutoCareState = {
+  vehicles: [],
+  maintenance: [],
+  records: [],
+  bookings: [],
+  fuel: [],
+  expenses: [],
+  documents: [],
+  activity: [],
+  notifications: [],
+  shares: {},
+};
+
 
 const uid = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
 
@@ -244,44 +264,60 @@ interface AutoCareContextValue {
 const AutoCareContext = createContext<AutoCareContextValue | null>(null);
 
 export function AutoCareProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AutoCareState>(initialState);
-  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(
-    initialState.vehicles[0]?.id ?? null,
-  );
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
+  const [state, setState] = useState<AutoCareState>(emptyState);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
+  // Each signed-in user gets their own isolated garage row; signed-out visitors
+  // (public passport links) never see another account's data.
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<AutoCareState>;
-        setState({ ...initialState, ...parsed });
-      }
-      const sel = localStorage.getItem(SELECTED_KEY);
-      if (sel) setSelectedVehicleId(sel);
-    } catch {
-      /* corrupted storage — fall back to seed data */
+    if (authLoading) return;
+    let active = true;
+    setHydrated(false);
+
+    if (!userId) {
+      setState(emptyState);
+      setSelectedVehicleId(null);
+      setHydrated(true);
+      return;
     }
-    setHydrated(true);
-  }, []);
+
+    void (async () => {
+      const { data } = await supabase
+        .from("garage_state")
+        .select("state, selected_vehicle_id")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!active) return;
+      const row = data as { state?: Partial<AutoCareState>; selected_vehicle_id?: string | null } | null;
+      const next = row?.state ? { ...emptyState, ...row.state } : emptyState;
+      setState(next);
+      setSelectedVehicleId(row?.selected_vehicle_id ?? next.vehicles[0]?.id ?? null);
+      setHydrated(true);
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [userId, authLoading]);
 
   useEffect(() => {
-    if (!hydrated) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* quota — ignore */
-    }
-  }, [state, hydrated]);
+    if (!hydrated || !userId) return;
+    const timer = setTimeout(() => {
+      void supabase.from("garage_state").upsert(
+        {
+          user_id: userId,
+          state: state as unknown as never,
+          selected_vehicle_id: selectedVehicleId,
+        },
+        { onConflict: "user_id" },
+      );
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [state, selectedVehicleId, hydrated, userId]);
 
-  useEffect(() => {
-    if (!hydrated || !selectedVehicleId) return;
-    try {
-      localStorage.setItem(SELECTED_KEY, selectedVehicleId);
-    } catch {
-      /* ignore */
-    }
-  }, [selectedVehicleId, hydrated]);
 
   const vehicle =
     state.vehicles.find((v) => v.id === selectedVehicleId) ?? state.vehicles[0] ?? null;

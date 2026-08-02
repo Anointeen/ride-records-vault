@@ -9,8 +9,10 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { user } from "@/lib/autocare-data";
 import { useAutoCare } from "@/lib/autocare-store";
+import { displayName, initialsOf, useAuth } from "@/lib/auth";
+import { useNavigate } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/profile")({
+export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
     meta: [
       { title: "Profile & Settings | AutoCare" },
@@ -50,19 +52,20 @@ const supportLinks = [
 
 function Profile() {
   const { vehicles } = useAutoCare();
+  const { profile, user: authUser, signOut } = useAuth();
+  const navigate = useNavigate();
+  const name = displayName(profile, authUser);
+  const email = profile?.email ?? authUser?.email ?? "";
   return (
-    <AppShell title="Profile" subtitle={user.email}>
+    <AppShell title="Profile" subtitle={email}>
       <div className="space-y-4">
         <Panel>
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
             <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary text-lg font-semibold text-primary-foreground">
-              {user.name
-                .split(" ")
-                .map((n) => n[0])
-                .join("")}
+              {initialsOf(name)}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-base font-semibold">{user.name}</p>
+              <p className="truncate text-base font-semibold">{name}</p>
               <p className="truncate text-xs text-muted-foreground">
                 {user.location} · Member since {user.memberSince}
               </p>
@@ -133,7 +136,10 @@ function Profile() {
           </ul>
         </Panel>
 
-        <Button variant="secondary" className="w-full" onClick={() => toast("Sign out available once accounts are enabled")}>
+        <Button variant="secondary" className="w-full" onClick={async () => {
+            await signOut();
+            void navigate({ to: "/auth", replace: true });
+          }}>
           <LogOut /> Sign out
         </Button>
 

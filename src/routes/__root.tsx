@@ -14,6 +14,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider, themeInitScript } from "@/components/theme-provider";
 import { AutoCareProvider } from "@/lib/autocare-store";
+import { AuthProvider } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 
 
@@ -137,20 +139,34 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function AuthSync() {
+  const router = useRouter();
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [router]);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <AutoCareProvider>
-          <Outlet />
-        </AutoCareProvider>
+        <AuthProvider>
+          <AuthSync />
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <AutoCareProvider>
+            <Outlet />
+          </AutoCareProvider>
+        </AuthProvider>
         <Toaster position="top-center" richColors />
       </ThemeProvider>
     </QueryClientProvider>
-
-
   );
 }
+

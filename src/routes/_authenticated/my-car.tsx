@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { bucketOf, documentStatus, useAutoCare } from "@/lib/autocare-store";
 import { formatDate, km, naira, vehicleLabel } from "@/lib/autocare-data";
 
-export const Route = createFileRoute("/my-car")({
+export const Route = createFileRoute("/_authenticated/my-car")({
   head: () => ({
     meta: [
       { title: "My Car — Vehicle Profile & Health | AutoCare" },
