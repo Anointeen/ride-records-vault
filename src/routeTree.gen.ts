@@ -15,6 +15,7 @@ import { Route as AuthIndexRouteImport } from './routes/auth.index'
 import { Route as WorkshopsProviderIdRouteImport } from './routes/workshops.$providerId'
 import { Route as PassportTokenRouteImport } from './routes/passport.$token'
 import { Route as AuthSignUpRouteImport } from './routes/auth.sign-up'
+import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-password'
 import { Route as AuthenticatedServicesRouteImport } from './routes/_authenticated/services'
 import { Route as AuthenticatedRecordsRouteImport } from './routes/_authenticated/records'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
@@ -53,6 +54,11 @@ const PassportTokenRoute = PassportTokenRouteImport.update({
 const AuthSignUpRoute = AuthSignUpRouteImport.update({
   id: '/auth/sign-up',
   path: '/auth/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
+  id: '/auth/forgot-password',
+  path: '/auth/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedServicesRoute = AuthenticatedServicesRouteImport.update({
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/records': typeof AuthenticatedRecordsRoute
   '/services': typeof AuthenticatedServicesRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/sign-up': typeof AuthSignUpRoute
   '/passport/$token': typeof PassportTokenRoute
   '/workshops/$providerId': typeof WorkshopsProviderIdRoute
@@ -131,6 +138,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/records': typeof AuthenticatedRecordsRoute
   '/services': typeof AuthenticatedServicesRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/sign-up': typeof AuthSignUpRoute
   '/passport/$token': typeof PassportTokenRoute
   '/workshops/$providerId': typeof WorkshopsProviderIdRoute
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/records': typeof AuthenticatedRecordsRoute
   '/_authenticated/services': typeof AuthenticatedServicesRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/sign-up': typeof AuthSignUpRoute
   '/passport/$token': typeof PassportTokenRoute
   '/workshops/$providerId': typeof WorkshopsProviderIdRoute
@@ -168,6 +177,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/records'
     | '/services'
+    | '/auth/forgot-password'
     | '/auth/sign-up'
     | '/passport/$token'
     | '/workshops/$providerId'
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/records'
     | '/services'
+    | '/auth/forgot-password'
     | '/auth/sign-up'
     | '/passport/$token'
     | '/workshops/$providerId'
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/_authenticated/records'
     | '/_authenticated/services'
+    | '/auth/forgot-password'
     | '/auth/sign-up'
     | '/passport/$token'
     | '/workshops/$providerId'
@@ -220,6 +232,7 @@ export interface RootRouteChildren {
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedRecordsRoute: typeof AuthenticatedRecordsRoute
   AuthenticatedServicesRoute: typeof AuthenticatedServicesRoute
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthSignUpRoute: typeof AuthSignUpRoute
   PassportTokenRoute: typeof PassportTokenRoute
   WorkshopsProviderIdRoute: typeof WorkshopsProviderIdRoute
@@ -271,6 +284,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/sign-up'
       fullPath: '/auth/sign-up'
       preLoaderRoute: typeof AuthSignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/forgot-password': {
+      id: '/auth/forgot-password'
+      path: '/auth/forgot-password'
+      fullPath: '/auth/forgot-password'
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/services': {
@@ -348,6 +368,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedRecordsRoute: AuthenticatedRecordsRoute,
   AuthenticatedServicesRoute: AuthenticatedServicesRoute,
+  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthSignUpRoute: AuthSignUpRoute,
   PassportTokenRoute: PassportTokenRoute,
   WorkshopsProviderIdRoute: WorkshopsProviderIdRoute,
