@@ -37,6 +37,9 @@ import {
 
 const STORAGE_KEY = "autocare.state.v1";
 const SELECTED_KEY = "autocare.selectedVehicle.v1";
+void STORAGE_KEY;
+void SELECTED_KEY;
+
 
 export interface AutoCareState {
   vehicles: Vehicle[];
