@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthIndexRouteImport } from './routes/auth.index'
 import { Route as WorkshopsProviderIdRouteImport } from './routes/workshops.$providerId'
 import { Route as PassportTokenRouteImport } from './routes/passport.$token'
 import { Route as AuthenticatedServicesRouteImport } from './routes/_authenticated/services'
@@ -31,6 +32,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthIndexRoute = AuthIndexRouteImport.update({
+  id: '/auth/',
+  path: '/auth/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorkshopsProviderIdRoute = WorkshopsProviderIdRouteImport.update({
@@ -104,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/services': typeof AuthenticatedServicesRoute
   '/passport/$token': typeof PassportTokenRoute
   '/workshops/$providerId': typeof WorkshopsProviderIdRoute
+  '/auth/': typeof AuthIndexRoute
   '/account/$section': typeof AuthenticatedAccountSectionRoute
   '/support/$section': typeof AuthenticatedSupportSectionRoute
   '/passport/vehicle/$vehicleId': typeof AuthenticatedPassportVehicleVehicleIdRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/services': typeof AuthenticatedServicesRoute
   '/passport/$token': typeof PassportTokenRoute
   '/workshops/$providerId': typeof WorkshopsProviderIdRoute
+  '/auth': typeof AuthIndexRoute
   '/account/$section': typeof AuthenticatedAccountSectionRoute
   '/support/$section': typeof AuthenticatedSupportSectionRoute
   '/passport/vehicle/$vehicleId': typeof AuthenticatedPassportVehicleVehicleIdRoute
@@ -135,6 +143,7 @@ export interface FileRoutesById {
   '/_authenticated/services': typeof AuthenticatedServicesRoute
   '/passport/$token': typeof PassportTokenRoute
   '/workshops/$providerId': typeof WorkshopsProviderIdRoute
+  '/auth/': typeof AuthIndexRoute
   '/_authenticated/account/$section': typeof AuthenticatedAccountSectionRoute
   '/_authenticated/support/$section': typeof AuthenticatedSupportSectionRoute
   '/_authenticated/passport/vehicle/$vehicleId': typeof AuthenticatedPassportVehicleVehicleIdRoute
@@ -152,6 +161,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/passport/$token'
     | '/workshops/$providerId'
+    | '/auth/'
     | '/account/$section'
     | '/support/$section'
     | '/passport/vehicle/$vehicleId'
@@ -167,6 +177,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/passport/$token'
     | '/workshops/$providerId'
+    | '/auth'
     | '/account/$section'
     | '/support/$section'
     | '/passport/vehicle/$vehicleId'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/_authenticated/services'
     | '/passport/$token'
     | '/workshops/$providerId'
+    | '/auth/'
     | '/_authenticated/account/$section'
     | '/_authenticated/support/$section'
     | '/_authenticated/passport/vehicle/$vehicleId'
@@ -198,6 +210,7 @@ export interface RootRouteChildren {
   AuthenticatedServicesRoute: typeof AuthenticatedServicesRoute
   PassportTokenRoute: typeof PassportTokenRoute
   WorkshopsProviderIdRoute: typeof WorkshopsProviderIdRoute
+  AuthIndexRoute: typeof AuthIndexRoute
   AuthenticatedAccountSectionRoute: typeof AuthenticatedAccountSectionRoute
   AuthenticatedSupportSectionRoute: typeof AuthenticatedSupportSectionRoute
   AuthenticatedPassportVehicleVehicleIdRoute: typeof AuthenticatedPassportVehicleVehicleIdRoute
@@ -217,6 +230,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/': {
+      id: '/auth/'
+      path: '/auth'
+      fullPath: '/auth/'
+      preLoaderRoute: typeof AuthIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/workshops/$providerId': {
@@ -310,6 +330,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedServicesRoute: AuthenticatedServicesRoute,
   PassportTokenRoute: PassportTokenRoute,
   WorkshopsProviderIdRoute: WorkshopsProviderIdRoute,
+  AuthIndexRoute: AuthIndexRoute,
   AuthenticatedAccountSectionRoute: AuthenticatedAccountSectionRoute,
   AuthenticatedSupportSectionRoute: AuthenticatedSupportSectionRoute,
   AuthenticatedPassportVehicleVehicleIdRoute:
