@@ -52,10 +52,10 @@ const supportLinks = [
 
 function Profile() {
   const { vehicles } = useAutoCare();
-  const { profile, user, signOut } = useAuth();
+  const { profile, user: authUser, signOut } = useAuth();
   const navigate = useNavigate();
-  const name = displayName(profile, user);
-  const email = profile?.email ?? user?.email ?? user?.email ?? "";
+  const name = displayName(profile, authUser);
+  const email = profile?.email ?? authUser?.email ?? "";
   return (
     <AppShell title="Profile" subtitle={email}>
       <div className="space-y-4">
