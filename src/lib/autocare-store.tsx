@@ -67,6 +67,21 @@ const initialState: AutoCareState = {
   shares: {},
 };
 
+/** A brand-new account starts with an empty garage — no demo data. */
+const emptyState: AutoCareState = {
+  vehicles: [],
+  maintenance: [],
+  records: [],
+  bookings: [],
+  fuel: [],
+  expenses: [],
+  documents: [],
+  activity: [],
+  notifications: [],
+  shares: {},
+};
+
+
 const uid = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
 
 /* ---------------------------------- derived --------------------------------- */
