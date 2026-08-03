@@ -75,7 +75,7 @@ function ResetPassword() {
             className="min-h-11 w-full"
             onClick={async () => {
               await supabase.auth.signOut();
-              void navigate({ to: "/auth", replace: true });
+              void navigate({ to: "/auth/sign-in", replace: true });
             }}
           >
             Sign In
