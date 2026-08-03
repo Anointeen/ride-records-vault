@@ -111,7 +111,7 @@ function SignUp() {
       footer={
         <span className="text-muted-foreground">
           Already have an account?{" "}
-          <Link to="/auth" className="font-medium text-primary">
+          <Link to="/auth/sign-in" className="font-medium text-primary">
             Sign In
           </Link>
         </span>

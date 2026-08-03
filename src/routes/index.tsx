@@ -184,10 +184,10 @@ function Landing() {
             </nav>
             <ThemeToggle className="hidden md:inline-flex" />
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-              <Link to="/dashboard">Log In</Link>
+              <Link to="/auth/sign-in">Log In</Link>
             </Button>
             <Button asChild size="sm" className="hidden sm:inline-flex">
-              <Link to="/dashboard">Get Started</Link>
+              <Link to="/auth/sign-up">Get Started</Link>
             </Button>
             <button
               type="button"
@@ -218,10 +218,10 @@ function Landing() {
             <div className="mt-2 flex flex-col gap-2">
               <ThemeToggle showLabels className="w-full justify-between md:hidden" />
               <Button asChild variant="secondary">
-                <Link to="/dashboard">Log In</Link>
+                <Link to="/auth/sign-in">Log In</Link>
               </Button>
               <Button asChild>
-                <Link to="/dashboard">Get Started</Link>
+                <Link to="/auth/sign-up">Get Started</Link>
               </Button>
             </div>
           </div>
@@ -245,7 +245,7 @@ function Landing() {
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Button asChild size="lg">
-                  <Link to="/dashboard">Get Started</Link>
+                  <Link to="/auth/sign-up">Get Started</Link>
                 </Button>
                 <Button asChild size="lg" variant="secondary">
                   <a href="#features">Explore AutoCare</a>
@@ -434,7 +434,7 @@ function Landing() {
             Start managing your vehicle smarter with AutoCare.
           </p>
           <Button asChild size="lg" className="mt-7">
-            <Link to="/dashboard">Create Your Free Account</Link>
+            <Link to="/auth/sign-up">Create Your Free Account</Link>
           </Button>
         </section>
       </main>
