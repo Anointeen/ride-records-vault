@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Car, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Car, Eye, EyeOff } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -31,8 +31,16 @@ export function AuthLayout({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-md px-4 pb-16 pt-8 sm:px-6">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+      <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 sm:px-6">
+        <Link
+          to="/"
+          className="inline-flex min-h-11 items-center gap-1.5 -ml-1 rounded-lg px-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="size-4 shrink-0" />
+          Back to AutoCare
+        </Link>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+
         {subtitle ? (
           <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
         ) : null}

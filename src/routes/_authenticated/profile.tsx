@@ -138,7 +138,7 @@ function Profile() {
 
         <Button variant="secondary" className="w-full" onClick={async () => {
             await signOut();
-            void navigate({ to: "/auth", replace: true });
+            void navigate({ to: "/auth/sign-in", replace: true });
           }}>
           <LogOut /> Sign out
         </Button>
