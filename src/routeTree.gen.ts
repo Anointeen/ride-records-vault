@@ -20,6 +20,7 @@ import { Route as WorkshopsProviderIdRouteImport } from './routes/workshops.$pro
 import { Route as PassportTokenRouteImport } from './routes/passport.$token'
 import { Route as AuthVerifyEmailRouteImport } from './routes/auth.verify-email'
 import { Route as AuthSignUpRouteImport } from './routes/auth.sign-up'
+import { Route as AuthSignInRouteImport } from './routes/auth.sign-in'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-password'
 import { Route as AuthenticatedServicesRouteImport } from './routes/_authenticated/services'
 import { Route as AuthenticatedRecordsRouteImport } from './routes/_authenticated/records'
@@ -84,6 +85,11 @@ const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
 const AuthSignUpRoute = AuthSignUpRouteImport.update({
   id: '/auth/sign-up',
   path: '/auth/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthSignInRoute = AuthSignInRouteImport.update({
+  id: '/auth/sign-in',
+  path: '/auth/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/records': typeof AuthenticatedRecordsRoute
   '/services': typeof AuthenticatedServicesRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/passport/$token': typeof PassportTokenRoute
@@ -183,6 +190,7 @@ export interface FileRoutesByTo {
   '/records': typeof AuthenticatedRecordsRoute
   '/services': typeof AuthenticatedServicesRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/passport/$token': typeof PassportTokenRoute
@@ -208,6 +216,7 @@ export interface FileRoutesById {
   '/_authenticated/records': typeof AuthenticatedRecordsRoute
   '/_authenticated/services': typeof AuthenticatedServicesRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/sign-in': typeof AuthSignInRoute
   '/auth/sign-up': typeof AuthSignUpRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/passport/$token': typeof PassportTokenRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/records'
     | '/services'
     | '/auth/forgot-password'
+    | '/auth/sign-in'
     | '/auth/sign-up'
     | '/auth/verify-email'
     | '/passport/$token'
@@ -256,6 +266,7 @@ export interface FileRouteTypes {
     | '/records'
     | '/services'
     | '/auth/forgot-password'
+    | '/auth/sign-in'
     | '/auth/sign-up'
     | '/auth/verify-email'
     | '/passport/$token'
@@ -280,6 +291,7 @@ export interface FileRouteTypes {
     | '/_authenticated/records'
     | '/_authenticated/services'
     | '/auth/forgot-password'
+    | '/auth/sign-in'
     | '/auth/sign-up'
     | '/auth/verify-email'
     | '/passport/$token'
@@ -298,6 +310,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
+  AuthSignInRoute: typeof AuthSignInRoute
   AuthSignUpRoute: typeof AuthSignUpRoute
   AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
   PassportTokenRoute: typeof PassportTokenRoute
@@ -382,6 +395,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/sign-up'
       fullPath: '/auth/sign-up'
       preLoaderRoute: typeof AuthSignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/sign-in': {
+      id: '/auth/sign-in'
+      path: '/auth/sign-in'
+      fullPath: '/auth/sign-in'
+      preLoaderRoute: typeof AuthSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/forgot-password': {
@@ -502,6 +522,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
+  AuthSignInRoute: AuthSignInRoute,
   AuthSignUpRoute: AuthSignUpRoute,
   AuthVerifyEmailRoute: AuthVerifyEmailRoute,
   PassportTokenRoute: PassportTokenRoute,
