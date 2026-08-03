@@ -90,7 +90,7 @@ function ResetPassword() {
       title="Reset Password"
       subtitle="Choose a new password for your AutoCare account."
       footer={
-        <Link to="/auth" className="font-medium text-primary">
+        <Link to="/auth/sign-in" className="font-medium text-primary">
           Back to Sign In
         </Link>
       }

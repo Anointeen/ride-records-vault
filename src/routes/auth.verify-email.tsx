@@ -70,7 +70,7 @@ function VerifyEmail() {
       title="Verify Your Email"
       subtitle="We've sent a verification link to your email address. Please verify your email to secure your AutoCare account."
       footer={
-        <Link to="/auth" className="font-medium text-primary">
+        <Link to="/auth/sign-in" className="font-medium text-primary">
           Back to Sign In
         </Link>
       }

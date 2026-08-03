@@ -56,7 +56,7 @@ function ForgotPassword() {
       title="Forgot Password"
       subtitle="Enter your email address and we'll send you a link to reset your password."
       footer={
-        <Link to="/auth" className="font-medium text-primary">
+        <Link to="/auth/sign-in" className="font-medium text-primary">
           Back to Sign In
         </Link>
       }
