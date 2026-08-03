@@ -87,6 +87,10 @@ export interface Provider {
   address: string;
   phone: string;
   slots: string[];
+  description?: string;
+  logoUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export type BookingStatus = "pending" | "confirmed" | "in_progress" | "completed" | "cancelled";
