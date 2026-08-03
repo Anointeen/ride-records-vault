@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Car, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Car, Eye, EyeOff } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/ThemeToggle";
