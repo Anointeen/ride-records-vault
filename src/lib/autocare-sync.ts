@@ -284,14 +284,22 @@ export const providerFrom = (r: Row): Provider => ({
 
 /* --------------------------------- loading -------------------------------- */
 
+// Contact columns are only readable by signed-in users, so anonymous visitors
+// fetch the public directory columns only.
+const PROVIDER_PUBLIC_COLUMNS =
+  "id,name,description,category,address,city,state,latitude,longitude,logo_url,rating,review_count,completed_jobs,distance_km,verified,services,price_range,hours,slots,created_at,updated_at";
+
 export async function loadProviders(): Promise<Provider[]> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const columns = sessionData.session ? "*" : PROVIDER_PUBLIC_COLUMNS;
   const { data, error } = await supabase
     .from("service_providers")
-    .select("*")
+    .select(columns)
     .order("rating", { ascending: false });
   if (error) throw error;
-  return (data ?? []).map((r) => providerFrom(r as Row));
+  return (data ?? []).map((r) => providerFrom(r as unknown as Row));
 }
+
 
 export async function loadGarage(userId: string): Promise<AutoCareState> {
   const table = (name: string) =>
