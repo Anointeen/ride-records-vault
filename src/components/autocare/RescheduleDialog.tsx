@@ -39,7 +39,7 @@ export function RescheduleDialog({
   booking: Booking | null;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { rescheduleBooking } = useAutoCare();
+  const { providers, rescheduleBooking } = useAutoCare();
   const [date, setDate] = useState<string | undefined>();
   const [time, setTime] = useState<string | undefined>();
 
