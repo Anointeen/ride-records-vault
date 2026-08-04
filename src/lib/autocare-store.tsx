@@ -38,45 +38,8 @@ import { useAuth } from "@/lib/auth";
 
 
 
-export interface AutoCareState {
-  vehicles: Vehicle[];
-  maintenance: MaintenanceItem[];
-  records: ServiceRecord[];
-  bookings: Booking[];
-  fuel: FuelLog[];
-  expenses: Expense[];
-  documents: VehicleDocument[];
-  activity: ActivityEntry[];
-  notifications: AppNotification[];
-  shares: Record<string, string>;
-}
+export type AutoCareState = SyncState;
 
-const initialState: AutoCareState = {
-  vehicles: seedVehicles,
-  maintenance: seedMaintenance,
-  records: seedRecords,
-  bookings: seedBookings,
-  fuel: seedFuel,
-  expenses: seedExpenses,
-  documents: seedDocuments,
-  activity: seedActivity,
-  notifications: seedNotifications,
-  shares: {},
-};
-
-/** A brand-new account starts with an empty garage — no demo data. */
-const emptyState: AutoCareState = {
-  vehicles: [],
-  maintenance: [],
-  records: [],
-  bookings: [],
-  fuel: [],
-  expenses: [],
-  documents: [],
-  activity: [],
-  notifications: [],
-  shares: {},
-};
 
 
 const uid = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
