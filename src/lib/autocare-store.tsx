@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -11,16 +12,7 @@ import {
   TODAY,
   daysUntil,
   formatDate,
-  providers,
-  seedActivity,
-  seedBookings,
-  seedDocuments,
-  seedExpenses,
-  seedFuel,
-  seedMaintenance,
-  seedNotifications,
-  seedRecords,
-  seedVehicles,
+  providers as fallbackProviders,
   vehicleLabel,
   type ActivityEntry,
   type AppNotification,
@@ -30,17 +22,20 @@ import {
   type FuelLog,
   type HealthStatus,
   type MaintenanceItem,
+  type Provider,
   type ServiceRecord,
   type Vehicle,
   type VehicleDocument,
 } from "@/lib/autocare-data";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  emptyState,
+  loadGarage,
+  loadProviders,
+  syncGarage,
+  type AutoCareState as SyncState,
+} from "@/lib/autocare-sync";
 import { useAuth } from "@/lib/auth";
 
-const STORAGE_KEY = "autocare.state.v1";
-const SELECTED_KEY = "autocare.selectedVehicle.v1";
-void STORAGE_KEY;
-void SELECTED_KEY;
 
 
 export interface AutoCareState {
