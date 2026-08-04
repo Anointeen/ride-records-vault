@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAutoCare } from "@/lib/autocare-store";
-import { TODAY, formatDate, formatShortDate, providers, type Booking } from "@/lib/autocare-data";
+import { TODAY, formatDate, formatShortDate, type Booking } from "@/lib/autocare-data";
 import { cn } from "@/lib/utils";
 
 /** Deterministic pseudo-availability, matching the booking flow. */
@@ -39,7 +39,7 @@ export function RescheduleDialog({
   booking: Booking | null;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { rescheduleBooking } = useAutoCare();
+  const { providers, rescheduleBooking } = useAutoCare();
   const [date, setDate] = useState<string | undefined>();
   const [time, setTime] = useState<string | undefined>();
 

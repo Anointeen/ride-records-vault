@@ -14,7 +14,7 @@ import { AppShell } from "@/components/AppShell";
 import { ErrorState, Panel, PanelSkeleton } from "@/components/autocare/ui";
 import { BookingFlow } from "@/components/autocare/BookingFlow";
 import { Button } from "@/components/ui/button";
-import { providers, formatDate } from "@/lib/autocare-data";
+import { formatDate } from "@/lib/autocare-data";
 import {
   availableDays,
   mapsDirectionsUrl,
@@ -22,15 +22,14 @@ import {
   ratingBreakdown,
   workshopReviews,
 } from "@/lib/workshop-details";
+import { useAutoCare } from "@/lib/autocare-store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/workshops/$providerId")({
-  head: ({ params }) => {
-    const p = providers.find((x) => x.id === params.providerId);
-    const title = p ? `${p.name} — Workshop Profile | AutoCare` : "Workshop — AutoCare";
-    const description = p
-      ? `${p.name} in ${p.address}. ${p.rating}★ from ${p.reviews} reviews, ${p.completedJobs.toLocaleString("en-US")} jobs completed. Book a service in a few taps.`
-      : "View workshop details, ratings, services and availability, then book a service.";
+  head: () => {
+    const title = "Workshop Profile — Ratings, Services & Booking | AutoCare";
+    const description =
+      "View workshop ratings, reviews, services, opening hours, location and availability, then book a service in a few taps.";
     return {
       meta: [
         { title },
@@ -52,13 +51,17 @@ function WorkshopDetails() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  const provider = useMemo(() => providers.find((p) => p.id === providerId), [providerId]);
+  const { providers, hydrated } = useAutoCare();
+  const provider = useMemo(
+    () => providers.find((p) => p.id === providerId),
+    [providers, providerId],
+  );
 
   useEffect(() => {
     setLoading(true);
-    const t = setTimeout(() => setLoading(false), 220);
+    const t = setTimeout(() => setLoading(false), provider || hydrated ? 220 : 900);
     return () => clearTimeout(t);
-  }, [providerId, attempt]);
+  }, [providerId, attempt, provider, hydrated]);
 
   const status = useMemo(() => (provider ? openStatus(provider) : null), [provider]);
   const reviews = useMemo(() => (provider ? workshopReviews(provider) : []), [provider]);

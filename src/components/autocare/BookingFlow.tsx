@@ -19,7 +19,6 @@ import {
   formatDate,
   formatShortDate,
   naira,
-  providers,
   serviceCatalog,
   vehicleLabel,
   type Booking,
@@ -61,7 +60,7 @@ export function BookingFlow({
   onOpenChange: (open: boolean) => void;
   preset?: BookingFlowPreset;
 }) {
-  const { vehicles, selectedVehicleId, createBooking, selectVehicle } = useAutoCare();
+  const { providers, vehicles, selectedVehicleId, createBooking, selectVehicle } = useAutoCare();
   const [step, setStep] = useState(0);
   const [providerId, setProviderId] = useState<string | undefined>();
   const [service, setService] = useState<string | undefined>();
@@ -94,7 +93,7 @@ export function BookingFlow({
     return [...pool].sort(
       (a, b) => Number(b.verified) - Number(a.verified) || b.rating - a.rating || a.distanceKm - b.distanceKm,
     );
-  }, [preset?.service]);
+  }, [providers, preset?.service]);
 
   const days = useMemo(() => nextDays(12), []);
   const dayAvailable = (d: string) => provider && hash(provider.id + d) % 5 !== 0;

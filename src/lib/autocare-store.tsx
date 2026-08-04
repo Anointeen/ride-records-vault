@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -11,16 +12,7 @@ import {
   TODAY,
   daysUntil,
   formatDate,
-  providers,
-  seedActivity,
-  seedBookings,
-  seedDocuments,
-  seedExpenses,
-  seedFuel,
-  seedMaintenance,
-  seedNotifications,
-  seedRecords,
-  seedVehicles,
+  providers as fallbackProviders,
   vehicleLabel,
   type ActivityEntry,
   type AppNotification,
@@ -30,61 +22,32 @@ import {
   type FuelLog,
   type HealthStatus,
   type MaintenanceItem,
+  type Provider,
   type ServiceRecord,
   type Vehicle,
   type VehicleDocument,
 } from "@/lib/autocare-data";
+import {
+  emptyState,
+  loadGarage,
+  loadProviders,
+  syncGarage,
+  type AutoCareState as SyncState,
+} from "@/lib/autocare-sync";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 
-const STORAGE_KEY = "autocare.state.v1";
-const SELECTED_KEY = "autocare.selectedVehicle.v1";
-void STORAGE_KEY;
-void SELECTED_KEY;
 
 
-export interface AutoCareState {
-  vehicles: Vehicle[];
-  maintenance: MaintenanceItem[];
-  records: ServiceRecord[];
-  bookings: Booking[];
-  fuel: FuelLog[];
-  expenses: Expense[];
-  documents: VehicleDocument[];
-  activity: ActivityEntry[];
-  notifications: AppNotification[];
-  shares: Record<string, string>;
-}
-
-const initialState: AutoCareState = {
-  vehicles: seedVehicles,
-  maintenance: seedMaintenance,
-  records: seedRecords,
-  bookings: seedBookings,
-  fuel: seedFuel,
-  expenses: seedExpenses,
-  documents: seedDocuments,
-  activity: seedActivity,
-  notifications: seedNotifications,
-  shares: {},
-};
-
-/** A brand-new account starts with an empty garage — no demo data. */
-const emptyState: AutoCareState = {
-  vehicles: [],
-  maintenance: [],
-  records: [],
-  bookings: [],
-  fuel: [],
-  expenses: [],
-  documents: [],
-  activity: [],
-  notifications: [],
-  shares: {},
-};
+export type AutoCareState = SyncState;
 
 
-const uid = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+
+/** Ids must be real UUIDs — every entity is a row in the database. */
+const uid = (_prefix?: string) =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}`;
 
 /* ---------------------------------- derived --------------------------------- */
 
@@ -229,7 +192,9 @@ export function computeHealth(
 
 interface AutoCareContextValue {
   hydrated: boolean;
+  loadError: string | null;
   state: AutoCareState;
+  providers: Provider[];
   vehicles: Vehicle[];
   vehicle: Vehicle | null;
   selectedVehicleId: string | null;
@@ -258,7 +223,6 @@ interface AutoCareContextValue {
   completeBooking: (id: string) => void;
   createShareLink: (vehicleId: string) => string;
   revokeShareLink: (vehicleId: string) => void;
-  resetDemoData: () => void;
 }
 
 const AutoCareContext = createContext<AutoCareContextValue | null>(null);
@@ -267,17 +231,39 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
   const [state, setState] = useState<AutoCareState>(emptyState);
+  const [providerList, setProviderList] = useState<Provider[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  /** Last snapshot known to be persisted — the diff base for background syncing. */
+  const persisted = useRef<AutoCareState>(emptyState);
 
-  // Each signed-in user gets their own isolated garage row; signed-out visitors
-  // (public passport links) never see another account's data.
+  // The workshop directory is public data, shared by signed-in and anonymous views.
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const list = await loadProviders();
+        if (active && list.length) setProviderList(list);
+      } catch {
+        if (active) setProviderList([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Each signed-in user reads only their own rows (RLS scopes every table to
+  // auth.uid()), so signed-out visitors never see another account's garage.
   useEffect(() => {
     if (authLoading) return;
     let active = true;
     setHydrated(false);
+    setLoadError(null);
 
     if (!userId) {
+      persisted.current = emptyState;
       setState(emptyState);
       setSelectedVehicleId(null);
       setHydrated(true);
@@ -285,17 +271,27 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
     }
 
     void (async () => {
-      const { data } = await supabase
-        .from("garage_state")
-        .select("state, selected_vehicle_id")
-        .eq("user_id", userId)
-        .maybeSingle();
-      if (!active) return;
-      const row = data as { state?: Partial<AutoCareState>; selected_vehicle_id?: string | null } | null;
-      const next = row?.state ? { ...emptyState, ...row.state } : emptyState;
-      setState(next);
-      setSelectedVehicleId(row?.selected_vehicle_id ?? next.vehicles[0]?.id ?? null);
-      setHydrated(true);
+      try {
+        const [garage, selection] = await Promise.all([
+          loadGarage(userId),
+          supabase
+            .from("garage_state")
+            .select("selected_vehicle_id")
+            .eq("user_id", userId)
+            .maybeSingle(),
+        ]);
+        if (!active) return;
+        persisted.current = garage;
+        setState(garage);
+        setSelectedVehicleId(
+          selection.data?.selected_vehicle_id ?? garage.vehicles[0]?.id ?? null,
+        );
+      } catch (err) {
+        if (!active) return;
+        setLoadError(err instanceof Error ? err.message : "Could not load your garage.");
+      } finally {
+        if (active) setHydrated(true);
+      }
     })();
 
     return () => {
@@ -303,20 +299,36 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
     };
   }, [userId, authLoading]);
 
+  // Debounced, diff-based write-back to the normalised tables.
+  useEffect(() => {
+    if (!hydrated || !userId || loadError) return;
+    const snapshot = state;
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          await syncGarage(userId, persisted.current, snapshot);
+          persisted.current = snapshot;
+        } catch (err) {
+          console.error("[AutoCare] sync failed", err);
+        }
+      })();
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [state, hydrated, userId, loadError]);
+
   useEffect(() => {
     if (!hydrated || !userId) return;
     const timer = setTimeout(() => {
-      void supabase.from("garage_state").upsert(
-        {
-          user_id: userId,
-          state: state as unknown as never,
-          selected_vehicle_id: selectedVehicleId,
-        },
-        { onConflict: "user_id" },
-      );
-    }, 400);
+      void supabase
+        .from("garage_state")
+        .upsert(
+          { user_id: userId, selected_vehicle_id: selectedVehicleId },
+          { onConflict: "user_id" },
+        );
+    }, 500);
     return () => clearTimeout(timer);
-  }, [state, selectedVehicleId, hydrated, userId]);
+  }, [selectedVehicleId, hydrated, userId]);
+
 
 
   const vehicle =
@@ -339,7 +351,9 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
 
     return {
       hydrated,
+      loadError,
       state,
+      providers: providerList.length ? providerList : fallbackProviders,
       vehicles: state.vehicles,
       vehicle,
       selectedVehicleId: vehicle?.id ?? null,
@@ -453,7 +467,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           status: "pending",
           createdAt: TODAY,
         };
-        const provider = providers.find((p) => p.id === b.providerId);
+        const provider = providerList.find((p) => p.id === b.providerId);
         patch((s) =>
           pushActivity(
             {
@@ -499,7 +513,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         patch((s) => {
           const booking = s.bookings.find((b) => b.id === id);
           if (!booking || booking.status === "completed") return s;
-          const provider = providers.find((p) => p.id === booking.providerId);
+          const provider = providerList.find((p) => p.id === booking.providerId);
           const v = s.vehicles.find((x) => x.id === booking.vehicleId);
           const mileage = v?.mileage ?? 0;
 
@@ -575,7 +589,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         }),
 
       createShareLink: (vehicleId) => {
-        const token = uid("shr").replace("shr_", "");
+        const token = uid().replace(/-/g, "").slice(0, 24);
         patch((s) => ({ ...s, shares: { ...s.shares, [vehicleId]: token } }));
         return token;
       },
@@ -587,12 +601,8 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           return { ...s, shares };
         }),
 
-      resetDemoData: () => {
-        setState(initialState);
-        setSelectedVehicleId(initialState.vehicles[0]?.id ?? null);
-      },
     };
-  }, [state, vehicle, hydrated, patch]);
+  }, [state, vehicle, hydrated, loadError, providerList, patch]);
 
   return <AutoCareContext.Provider value={value}>{children}</AutoCareContext.Provider>;
 }
