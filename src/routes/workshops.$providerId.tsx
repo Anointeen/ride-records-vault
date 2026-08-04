@@ -103,11 +103,18 @@ function WorkshopDetails() {
       >
         <Wrench /> Book a service
       </Button>
-      <Button variant="secondary" className="min-h-11 w-full" asChild>
-        <a href={`tel:${provider.phone.replace(/\s/g, "")}`} aria-label={`Call ${provider.name}`}>
-          <Phone /> Call workshop
-        </a>
-      </Button>
+      {provider.phone ? (
+        <Button variant="secondary" className="min-h-11 w-full" asChild>
+          <a href={`tel:${provider.phone.replace(/\s/g, "")}`} aria-label={`Call ${provider.name}`}>
+            <Phone /> Call workshop
+          </a>
+        </Button>
+      ) : (
+        <Button variant="secondary" className="min-h-11 w-full" disabled aria-label="Sign in to see the workshop phone number">
+          <Phone /> Sign in to call
+        </Button>
+      )}
+
       <Button variant="secondary" className="min-h-11 w-full" asChild>
         <a
           href={mapsDirectionsUrl(provider)}
