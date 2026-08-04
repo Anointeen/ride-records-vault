@@ -14,7 +14,6 @@ import {
   bookingFlow,
   bookingStatusMeta,
   formatDate,
-  providers,
   vehicleLabel,
   type Booking,
   type Provider,
@@ -44,7 +43,7 @@ export const Route = createFileRoute("/_authenticated/services")({
 const categories = ["All", "Mechanic", "Auto Electrician", "AC Repair", "Tyre Service", "Detailing", "Towing"];
 
 function Services() {
-  const { vehicles, bookings, setBookingStatus, completeBooking } = useAutoCare();
+  const { providers, vehicles, bookings, setBookingStatus, completeBooking } = useAutoCare();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -85,7 +84,7 @@ function Services() {
           (p.name.toLowerCase().includes(query.toLowerCase()) ||
             p.services.some((s) => s.toLowerCase().includes(query.toLowerCase())))
       ),
-    [query, category],
+    [providers, query, category],
   );
 
   const startBooking = (p?: Provider) => {
