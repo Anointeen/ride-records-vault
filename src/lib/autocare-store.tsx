@@ -34,6 +34,7 @@ import {
   syncGarage,
   type AutoCareState as SyncState,
 } from "@/lib/autocare-sync";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 
 
@@ -42,7 +43,11 @@ export type AutoCareState = SyncState;
 
 
 
-const uid = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+/** Ids must be real UUIDs — every entity is a row in the database. */
+const uid = (_prefix?: string) =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}`;
 
 /* ---------------------------------- derived --------------------------------- */
 
@@ -346,7 +351,9 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
 
     return {
       hydrated,
+      loadError,
       state,
+      providers: providerList.length ? providerList : fallbackProviders,
       vehicles: state.vehicles,
       vehicle,
       selectedVehicleId: vehicle?.id ?? null,
@@ -460,7 +467,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           status: "pending",
           createdAt: TODAY,
         };
-        const provider = providers.find((p) => p.id === b.providerId);
+        const provider = providerList.find((p) => p.id === b.providerId);
         patch((s) =>
           pushActivity(
             {
@@ -506,7 +513,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         patch((s) => {
           const booking = s.bookings.find((b) => b.id === id);
           if (!booking || booking.status === "completed") return s;
-          const provider = providers.find((p) => p.id === booking.providerId);
+          const provider = providerList.find((p) => p.id === booking.providerId);
           const v = s.vehicles.find((x) => x.id === booking.vehicleId);
           const mileage = v?.mileage ?? 0;
 
@@ -582,7 +589,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         }),
 
       createShareLink: (vehicleId) => {
-        const token = uid("shr").replace("shr_", "");
+        const token = uid().replace(/-/g, "").slice(0, 24);
         patch((s) => ({ ...s, shares: { ...s.shares, [vehicleId]: token } }));
         return token;
       },
@@ -594,12 +601,8 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           return { ...s, shares };
         }),
 
-      resetDemoData: () => {
-        setState(initialState);
-        setSelectedVehicleId(initialState.vehicles[0]?.id ?? null);
-      },
     };
-  }, [state, vehicle, hydrated, patch]);
+  }, [state, vehicle, hydrated, loadError, providerList, patch]);
 
   return <AutoCareContext.Provider value={value}>{children}</AutoCareContext.Provider>;
 }
