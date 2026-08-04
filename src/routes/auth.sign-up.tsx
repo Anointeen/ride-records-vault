@@ -91,9 +91,14 @@ function SignUp() {
     setBusy(false);
 
     if (error) {
-      toast.error(authErrorMessage(error.message));
+      const friendly = authErrorMessage(error.message);
+      const raw = (error.message ?? "").toLowerCase();
+      if (raw.includes("password")) setErrors((prev) => ({ ...prev, password: friendly }));
+      if (raw.includes("already")) setErrors((prev) => ({ ...prev, email: friendly }));
+      toast.error(friendly);
       return;
     }
+
 
     if (data.session) {
       // Email confirmation disabled — straight into onboarding.
