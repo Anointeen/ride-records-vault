@@ -368,6 +368,8 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
     return {
       hydrated,
       loadError,
+      retryLoad: () => setAttempt((n) => n + 1),
+
       state,
       providers: providerList.length ? providerList : fallbackProviders,
       vehicles: state.vehicles,
