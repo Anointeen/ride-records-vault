@@ -122,7 +122,21 @@ function MyCar() {
             <Button variant="secondary" onClick={() => setPassportOpen(true)}>
               <ShieldCheck /> Vehicle Passport
             </Button>
+            <Button variant="secondary" onClick={() => setEditOpen(true)}>
+              <Pencil /> Edit vehicle
+            </Button>
+            <Button variant="secondary" onClick={() => setVehicleOpen(true)}>
+              <Plus /> Add vehicle
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 /> Delete
+            </Button>
           </div>
+
         </Panel>
 
         <Tabs defaultValue="health">
