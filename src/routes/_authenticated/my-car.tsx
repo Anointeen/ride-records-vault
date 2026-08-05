@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Car, FileText, Gauge, ShieldCheck } from "lucide-react";
+import { Car, FileText, Gauge, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import {
   DashboardSkeleton,
