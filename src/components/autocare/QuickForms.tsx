@@ -472,3 +472,159 @@ export function AddVehicleDialog({ open, onOpenChange }: { open: boolean; onOpen
     </FormDialog>
   );
 }
+
+export function EditVehicleDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
+  const { vehicle, updateVehicle } = useAutoCare();
+  const [form, setForm] = useState({
+    nickname: "",
+    make: "",
+    model: "",
+    year: "",
+    trim: "",
+    plate: "",
+    vin: "",
+    mileage: "",
+  });
+
+  // Reload the currently selected vehicle each time the dialog opens.
+  useEffect(() => {
+    if (open && vehicle)
+      setForm({
+        nickname: vehicle.nickname,
+        make: vehicle.make,
+        model: vehicle.model,
+        year: String(vehicle.year),
+        trim: vehicle.trim,
+        plate: vehicle.plate,
+        vin: vehicle.vin,
+        mileage: String(vehicle.mileage),
+      });
+  }, [open, vehicle]);
+
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Edit vehicle"
+      description="Update the details saved for this vehicle."
+      submitLabel="Save changes"
+      onSubmit={() => {
+        if (!vehicle) return "No vehicle selected.";
+        if (!form.make.trim() || !form.model.trim()) return "Make and model are required.";
+        const year = Number(form.year);
+        if (!Number.isFinite(year) || year < 1950 || year > 2030) return "Enter a valid year.";
+        const mileage = Number(form.mileage);
+        if (!Number.isFinite(mileage) || mileage < 0) return "Enter a valid mileage.";
+        updateVehicle(vehicle.id, {
+          nickname: form.nickname.trim() || `${form.make} ${form.model}`,
+          make: form.make.trim(),
+          model: form.model.trim(),
+          year,
+          trim: form.trim.trim() || "—",
+          plate: form.plate.trim() || "—",
+          vin: form.vin.trim() || "—",
+          mileage: Math.round(mileage),
+        });
+        toast.success("Vehicle updated");
+        return null;
+      }}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label htmlFor="evmake">Make</Label>
+          <Input id="evmake" value={form.make} onChange={set("make")} />
+        </div>
+        <div>
+          <Label htmlFor="evmodel">Model</Label>
+          <Input id="evmodel" value={form.model} onChange={set("model")} />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label htmlFor="evyear">Year</Label>
+          <Input id="evyear" inputMode="numeric" value={form.year} onChange={set("year")} />
+        </div>
+        <div>
+          <Label htmlFor="evmileage">Mileage (km)</Label>
+          <Input id="evmileage" inputMode="numeric" value={form.mileage} onChange={set("mileage")} />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label htmlFor="evplate">Plate</Label>
+          <Input id="evplate" value={form.plate} onChange={set("plate")} />
+        </div>
+        <div>
+          <Label htmlFor="evnick">Nickname</Label>
+          <Input id="evnick" value={form.nickname} onChange={set("nickname")} />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label htmlFor="evtrim">Trim</Label>
+          <Input id="evtrim" value={form.trim} onChange={set("trim")} />
+        </div>
+        <div>
+          <Label htmlFor="evvin">VIN</Label>
+          <Input id="evvin" value={form.vin} onChange={set("vin")} />
+        </div>
+      </div>
+    </FormDialog>
+  );
+}
+
+export function DeleteVehicleDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
+  const { vehicle, deleteVehicle } = useAutoCare();
+  const [confirmText, setConfirmText] = useState("");
+
+  useEffect(() => {
+    if (open) setConfirmText("");
+  }, [open]);
+
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Delete vehicle"
+      description={
+        vehicle
+          ? `This permanently removes ${vehicle.nickname} along with its maintenance, service history, fuel, expenses and documents.`
+          : undefined
+      }
+      submitLabel="Delete vehicle"
+      onSubmit={() => {
+        if (!vehicle) return "No vehicle selected.";
+        if (confirmText.trim().toUpperCase() !== "DELETE") return 'Type DELETE to confirm.';
+        deleteVehicle(vehicle.id);
+        toast.success("Vehicle deleted");
+        return null;
+      }}
+    >
+      <div>
+        <Label htmlFor="delconfirm">Type DELETE to confirm</Label>
+        <Input
+          id="delconfirm"
+          value={confirmText}
+          onChange={(e) => setConfirmText(e.target.value)}
+          placeholder="DELETE"
+          autoComplete="off"
+        />
+      </div>
+    </FormDialog>
+  );
+}
