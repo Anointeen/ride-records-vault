@@ -239,6 +239,9 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** Bumped by "Try again" to re-run the initial load. */
+  const [attempt, setAttempt] = useState(0);
+
   /** Last snapshot known to be persisted — the diff base for background syncing. */
   const persisted = useRef<AutoCareState>(emptyState);
 
