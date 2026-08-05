@@ -435,6 +435,16 @@ export async function syncGarage(
     if (removed.length) deletions.push({ table: spec.table, ids: removed });
   }
 
+  // Passport share links (keyed by vehicle, not by id). Revocations run before
+  // the table deletions below so a deleted vehicle has no share row pointing at it.
+  const prevShares = prev.shares ?? {};
+  const nextShares = next.shares ?? {};
+  const revoked = Object.keys(prevShares).filter((v) => !nextShares[v]);
+  if (revoked.length) {
+    const { error } = await supabase.from("vehicle_shares").delete().in("vehicle_id", revoked);
+    if (error) throw error;
+  }
+
   for (const del of deletions.reverse()) {
     const { error } = await supabase
       .from(del.table as never)
@@ -450,14 +460,6 @@ export async function syncGarage(
     if (error) throw error;
   }
 
-  // Passport share links (keyed by vehicle, not by id).
-  const prevShares = prev.shares ?? {};
-  const nextShares = next.shares ?? {};
-  const revoked = Object.keys(prevShares).filter((v) => !nextShares[v]);
-  if (revoked.length) {
-    const { error } = await supabase.from("vehicle_shares").delete().in("vehicle_id", revoked);
-    if (error) throw error;
-  }
   const added = Object.entries(nextShares).filter(([v, t]) => prevShares[v] !== t);
   if (added.length) {
     const { error } = await supabase.from("vehicle_shares").upsert(
@@ -467,3 +469,4 @@ export async function syncGarage(
     if (error) throw error;
   }
 }
+
