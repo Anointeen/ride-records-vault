@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { Printer, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge, EmptyState } from "@/components/autocare/ui";
-import { computeHealth, useAutoCare } from "@/lib/autocare-store";
+import { computeHealth } from "@/lib/autocare-store";
 import { TODAY, formatDate, km, vehicleLabel } from "@/lib/autocare-data";
 import { printPassport } from "@/lib/passport-print";
+import { getSharedPassport } from "@/lib/passport-share.functions";
+
 
 export const Route = createFileRoute("/passport/$token")({
   head: () => ({
@@ -30,16 +34,17 @@ export const Route = createFileRoute("/passport/$token")({
 
 function SharedPassport() {
   const { token } = Route.useParams();
-  const { state, hydrated } = useAutoCare();
+  const fetchPassport = useServerFn(getSharedPassport);
+  const { data, isPending } = useQuery({
+    queryKey: ["shared-passport", token],
+    queryFn: () => fetchPassport({ data: { token } }),
+  });
 
-  const vehicleId = Object.keys(state.shares).find((id) => state.shares[id] === token);
-  const vehicle = state.vehicles.find((v) => v.id === vehicleId) ?? null;
-
-  if (!hydrated) {
+  if (isPending) {
     return <Frame>{null}</Frame>;
   }
 
-  if (!vehicle) {
+  if (!data) {
     return (
       <Frame>
         <EmptyState
@@ -50,12 +55,12 @@ function SharedPassport() {
     );
   }
 
-  const health = computeHealth(vehicle, state.maintenance, state.records, state.documents);
-  const records = state.records
-    .filter((r) => r.vehicleId === vehicle.id)
-    .sort((a, b) => b.date.localeCompare(a.date));
+  const { vehicle } = data;
+  const health = computeHealth(vehicle, data.maintenance, data.records, data.documents);
+  const records = [...data.records].sort((a, b) => b.date.localeCompare(a.date));
   const verified = records.filter((r) => r.verification === "verified");
   const selfReported = records.filter((r) => r.verification === "self");
+
 
   return (
     <Frame>
