@@ -302,6 +302,10 @@ function MyCar() {
       <AddRecordDialog open={recordOpen} onOpenChange={setRecordOpen} />
       <HealthScoreDialog open={scoreOpen} onOpenChange={setScoreOpen} health={health} vehicleName={vehicleLabel(vehicle)} />
       <VehiclePassport open={passportOpen} onOpenChange={setPassportOpen} />
+      <AddVehicleDialog open={vehicleOpen} onOpenChange={setVehicleOpen} />
+      <EditVehicleDialog open={editOpen} onOpenChange={setEditOpen} />
+      <DeleteVehicleDialog open={deleteOpen} onOpenChange={setDeleteOpen} />
+
     </AppShell>
   );
 }
