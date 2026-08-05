@@ -393,8 +393,10 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
       addVehicle: (v) => {
         const id = uid("v");
         patch((s) => ({ ...s, vehicles: [...s.vehicles, { ...v, id }] }));
+        // A newly added vehicle always becomes the active one.
         setSelectedVehicleId(id);
         return id;
+
       },
 
       updateMileage: (vehicleId, mileage) =>
