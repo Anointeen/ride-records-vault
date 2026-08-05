@@ -396,8 +396,53 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         // A newly added vehicle always becomes the active one.
         setSelectedVehicleId(id);
         return id;
-
       },
+
+      updateVehicle: (id, changes) =>
+        patch((s) =>
+          pushActivity(
+            {
+              ...s,
+              vehicles: s.vehicles.map((v) => (v.id === id ? { ...v, ...changes } : v)),
+            },
+            id,
+            "Vehicle details updated",
+            "Manual edit",
+          ),
+        ),
+
+      /**
+       * Removes the vehicle and every row that references it, child rows first,
+       * so the database's foreign keys stay valid. Nothing belonging to another
+       * vehicle (or another user) is touched.
+       */
+      deleteVehicle: (id) => {
+        patch((s) => {
+          const keep = <T extends { vehicleId: string }>(items: T[]) =>
+            items.filter((i) => i.vehicleId !== id);
+          const shares = { ...s.shares };
+          delete shares[id];
+          return {
+            ...s,
+            vehicles: s.vehicles.filter((v) => v.id !== id),
+            maintenance: keep(s.maintenance),
+            records: keep(s.records),
+            bookings: keep(s.bookings),
+            fuel: keep(s.fuel),
+            expenses: keep(s.expenses),
+            documents: keep(s.documents),
+            activity: keep(s.activity),
+            notifications: s.notifications.filter((n) => n.vehicleId !== id),
+            shares,
+          };
+        });
+        // Fall back to another vehicle, or the empty-garage state when none remain.
+        setSelectedVehicleId((current) =>
+          current === id ? (state.vehicles.find((v) => v.id !== id)?.id ?? null) : current,
+        );
+      },
+
+
 
       updateMileage: (vehicleId, mileage) =>
         patch((s) =>
