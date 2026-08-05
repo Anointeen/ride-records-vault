@@ -193,6 +193,7 @@ export function computeHealth(
 interface AutoCareContextValue {
   hydrated: boolean;
   loadError: string | null;
+  retryLoad: () => void;
   state: AutoCareState;
   providers: Provider[];
   vehicles: Vehicle[];
@@ -209,6 +210,9 @@ interface AutoCareContextValue {
   activity: ActivityEntry[];
   notifications: AppNotification[];
   addVehicle: (v: Omit<Vehicle, "id">) => string;
+  updateVehicle: (id: string, changes: Partial<Omit<Vehicle, "id">>) => void;
+  deleteVehicle: (id: string) => void;
+
   updateMileage: (vehicleId: string, mileage: number) => void;
   addRecord: (
     r: Omit<ServiceRecord, "id" | "verification">,
