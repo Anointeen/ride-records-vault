@@ -290,16 +290,21 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         persisted.current = garage;
         setState(garage);
+        // Restore the last selection when it still exists, else the first vehicle.
+        const remembered = selection.data?.selected_vehicle_id ?? null;
+        const exists = garage.vehicles.some((v) => v.id === remembered);
         setSelectedVehicleId(
-          selection.data?.selected_vehicle_id ?? garage.vehicles[0]?.id ?? null,
+          exists ? remembered : (garage.vehicles[0]?.id ?? null),
         );
       } catch (err) {
         if (!active) return;
-        setLoadError(err instanceof Error ? err.message : "Could not load your garage.");
+        console.error("[AutoCare] garage load failed", err);
+        setLoadError("We couldn't load your vehicles.");
       } finally {
         if (active) setHydrated(true);
       }
     })();
+
 
     return () => {
       active = false;
