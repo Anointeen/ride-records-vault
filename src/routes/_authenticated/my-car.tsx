@@ -13,7 +13,15 @@ import {
 } from "@/components/autocare/ui";
 import { VehicleSelector } from "@/components/autocare/VehicleSelector";
 import { HealthScoreDialog } from "@/components/autocare/HealthScoreDialog";
-import { AddDocumentDialog, AddRecordDialog, AddVehicleDialog, UpdateMileageDialog } from "@/components/autocare/QuickForms";
+import {
+  AddDocumentDialog,
+  AddRecordDialog,
+  AddVehicleDialog,
+  DeleteVehicleDialog,
+  EditVehicleDialog,
+  UpdateMileageDialog,
+} from "@/components/autocare/QuickForms";
+
 import { VehiclePassport } from "@/components/autocare/VehiclePassport";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
