@@ -8,7 +8,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
 import {
+
   TODAY,
   daysUntil,
   formatDate,
@@ -193,6 +195,7 @@ export function computeHealth(
 interface AutoCareContextValue {
   hydrated: boolean;
   loadError: string | null;
+  retryLoad: () => void;
   state: AutoCareState;
   providers: Provider[];
   vehicles: Vehicle[];
@@ -209,6 +212,9 @@ interface AutoCareContextValue {
   activity: ActivityEntry[];
   notifications: AppNotification[];
   addVehicle: (v: Omit<Vehicle, "id">) => string;
+  updateVehicle: (id: string, changes: Partial<Omit<Vehicle, "id">>) => void;
+  deleteVehicle: (id: string) => void;
+
   updateMileage: (vehicleId: string, mileage: number) => void;
   addRecord: (
     r: Omit<ServiceRecord, "id" | "verification">,
@@ -235,6 +241,9 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** Bumped by "Try again" to re-run the initial load. */
+  const [attempt, setAttempt] = useState(0);
+
   /** Last snapshot known to be persisted — the diff base for background syncing. */
   const persisted = useRef<AutoCareState>(emptyState);
 
@@ -283,21 +292,26 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         persisted.current = garage;
         setState(garage);
+        // Restore the last selection when it still exists, else the first vehicle.
+        const remembered = selection.data?.selected_vehicle_id ?? null;
+        const exists = garage.vehicles.some((v) => v.id === remembered);
         setSelectedVehicleId(
-          selection.data?.selected_vehicle_id ?? garage.vehicles[0]?.id ?? null,
+          exists ? remembered : (garage.vehicles[0]?.id ?? null),
         );
       } catch (err) {
         if (!active) return;
-        setLoadError(err instanceof Error ? err.message : "Could not load your garage.");
+        console.error("[AutoCare] garage load failed", err);
+        setLoadError("We couldn't load your vehicles.");
       } finally {
         if (active) setHydrated(true);
       }
     })();
 
+
     return () => {
       active = false;
     };
-  }, [userId, authLoading]);
+  }, [userId, authLoading, attempt]);
 
   // Debounced, diff-based write-back to the normalised tables.
   useEffect(() => {
@@ -310,11 +324,13 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           persisted.current = snapshot;
         } catch (err) {
           console.error("[AutoCare] sync failed", err);
+          toast.error("We couldn't save your latest change. Please try again.");
         }
       })();
     }, 500);
     return () => clearTimeout(timer);
   }, [state, hydrated, userId, loadError]);
+
 
   useEffect(() => {
     if (!hydrated || !userId) return;
@@ -352,6 +368,8 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
     return {
       hydrated,
       loadError,
+      retryLoad: () => setAttempt((n) => n + 1),
+
       state,
       providers: providerList.length ? providerList : fallbackProviders,
       vehicles: state.vehicles,
@@ -375,9 +393,56 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
       addVehicle: (v) => {
         const id = uid("v");
         patch((s) => ({ ...s, vehicles: [...s.vehicles, { ...v, id }] }));
+        // A newly added vehicle always becomes the active one.
         setSelectedVehicleId(id);
         return id;
       },
+
+      updateVehicle: (id, changes) =>
+        patch((s) =>
+          pushActivity(
+            {
+              ...s,
+              vehicles: s.vehicles.map((v) => (v.id === id ? { ...v, ...changes } : v)),
+            },
+            id,
+            "Vehicle details updated",
+            "Manual edit",
+          ),
+        ),
+
+      /**
+       * Removes the vehicle and every row that references it, child rows first,
+       * so the database's foreign keys stay valid. Nothing belonging to another
+       * vehicle (or another user) is touched.
+       */
+      deleteVehicle: (id) => {
+        patch((s) => {
+          const keep = <T extends { vehicleId: string }>(items: T[]) =>
+            items.filter((i) => i.vehicleId !== id);
+          const shares = { ...s.shares };
+          delete shares[id];
+          return {
+            ...s,
+            vehicles: s.vehicles.filter((v) => v.id !== id),
+            maintenance: keep(s.maintenance),
+            records: keep(s.records),
+            bookings: keep(s.bookings),
+            fuel: keep(s.fuel),
+            expenses: keep(s.expenses),
+            documents: keep(s.documents),
+            activity: keep(s.activity),
+            notifications: s.notifications.filter((n) => n.vehicleId !== id),
+            shares,
+          };
+        });
+        // Fall back to another vehicle, or the empty-garage state when none remain.
+        setSelectedVehicleId((current) =>
+          current === id ? (state.vehicles.find((v) => v.id !== id)?.id ?? null) : current,
+        );
+      },
+
+
 
       updateMileage: (vehicleId, mileage) =>
         patch((s) =>

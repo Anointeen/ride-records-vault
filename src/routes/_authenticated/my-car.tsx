@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Car, FileText, Gauge, ShieldCheck } from "lucide-react";
+import { Car, FileText, Gauge, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import {
   DashboardSkeleton,
@@ -13,7 +13,15 @@ import {
 } from "@/components/autocare/ui";
 import { VehicleSelector } from "@/components/autocare/VehicleSelector";
 import { HealthScoreDialog } from "@/components/autocare/HealthScoreDialog";
-import { AddDocumentDialog, AddRecordDialog, AddVehicleDialog, UpdateMileageDialog } from "@/components/autocare/QuickForms";
+import {
+  AddDocumentDialog,
+  AddRecordDialog,
+  AddVehicleDialog,
+  DeleteVehicleDialog,
+  EditVehicleDialog,
+  UpdateMileageDialog,
+} from "@/components/autocare/QuickForms";
+
 import { VehiclePassport } from "@/components/autocare/VehiclePassport";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -40,11 +48,14 @@ export const Route = createFileRoute("/_authenticated/my-car")({
 });
 
 function MyCar() {
-  const { hydrated, vehicle, health, maintenance, records, fuel, expenses, documents } = useAutoCare();
+  const { hydrated, loadError, retryLoad, vehicle, health, maintenance, records, fuel, expenses, documents } =
+    useAutoCare();
   const [mileageOpen, setMileageOpen] = useState(false);
   const [docOpen, setDocOpen] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
   const [vehicleOpen, setVehicleOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [scoreOpen, setScoreOpen] = useState(false);
   const [passportOpen, setPassportOpen] = useState(false);
 
@@ -52,6 +63,20 @@ function MyCar() {
     return (
       <AppShell title="My Car" subtitle="Loading vehicle…">
         <DashboardSkeleton />
+      </AppShell>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <AppShell title="My Car" subtitle="Couldn't load vehicles">
+        <EmptyState
+          icon={<Car className="mx-auto size-6" />}
+          title="We couldn't load your vehicles."
+          body="Check your connection and try again. Your saved data is safe."
+          actionLabel="Try again"
+          onAction={retryLoad}
+        />
       </AppShell>
     );
   }
@@ -70,6 +95,7 @@ function MyCar() {
       </AppShell>
     );
   }
+
 
   const buckets = {
     due: maintenance.filter((m) => bucketOf(m, vehicle.mileage) === "due"),
@@ -104,7 +130,21 @@ function MyCar() {
             <Button variant="secondary" onClick={() => setPassportOpen(true)}>
               <ShieldCheck /> Vehicle Passport
             </Button>
+            <Button variant="secondary" onClick={() => setEditOpen(true)}>
+              <Pencil /> Edit vehicle
+            </Button>
+            <Button variant="secondary" onClick={() => setVehicleOpen(true)}>
+              <Plus /> Add vehicle
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 /> Delete
+            </Button>
           </div>
+
         </Panel>
 
         <Tabs defaultValue="health">
@@ -262,6 +302,10 @@ function MyCar() {
       <AddRecordDialog open={recordOpen} onOpenChange={setRecordOpen} />
       <HealthScoreDialog open={scoreOpen} onOpenChange={setScoreOpen} health={health} vehicleName={vehicleLabel(vehicle)} />
       <VehiclePassport open={passportOpen} onOpenChange={setPassportOpen} />
+      <AddVehicleDialog open={vehicleOpen} onOpenChange={setVehicleOpen} />
+      <EditVehicleDialog open={editOpen} onOpenChange={setEditOpen} />
+      <DeleteVehicleDialog open={deleteOpen} onOpenChange={setDeleteOpen} />
+
     </AppShell>
   );
 }

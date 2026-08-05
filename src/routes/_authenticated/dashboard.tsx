@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function Dashboard() {
-  const { hydrated, vehicle, health, maintenance, records, activity } = useAutoCare();
+  const { hydrated, loadError, retryLoad, vehicle, health, maintenance, records, activity } = useAutoCare();
   const [preset, setPreset] = useState<BookingFlowPreset | undefined>();
   const [booking, setBooking] = useState(false);
   const [scoreOpen, setScoreOpen] = useState(false);
@@ -56,6 +56,21 @@ function Dashboard() {
       </AppShell>
     );
   }
+
+  if (loadError) {
+    return (
+      <AppShell title="Dashboard" subtitle="Couldn't load your garage">
+        <EmptyState
+          icon={<Car className="mx-auto size-6" />}
+          title="We couldn't load your garage."
+          body="Check your connection and try again. Your saved data is safe."
+          actionLabel="Try again"
+          onAction={retryLoad}
+        />
+      </AppShell>
+    );
+  }
+
 
   if (!vehicle || !health) {
     return (
