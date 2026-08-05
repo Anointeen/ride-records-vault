@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { Printer, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge, EmptyState } from "@/components/autocare/ui";
-import { computeHealth, useAutoCare } from "@/lib/autocare-store";
+import { computeHealth } from "@/lib/autocare-store";
 import { TODAY, formatDate, km, vehicleLabel } from "@/lib/autocare-data";
 import { printPassport } from "@/lib/passport-print";
+import { getSharedPassport } from "@/lib/passport-share.functions";
+
 
 export const Route = createFileRoute("/passport/$token")({
   head: () => ({
