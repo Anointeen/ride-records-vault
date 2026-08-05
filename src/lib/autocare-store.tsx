@@ -309,7 +309,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [userId, authLoading]);
+  }, [userId, authLoading, attempt]);
 
   // Debounced, diff-based write-back to the normalised tables.
   useEffect(() => {
@@ -322,11 +322,13 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           persisted.current = snapshot;
         } catch (err) {
           console.error("[AutoCare] sync failed", err);
+          toast.error("We couldn't save your latest change. Please try again.");
         }
       })();
     }, 500);
     return () => clearTimeout(timer);
   }, [state, hydrated, userId, loadError]);
+
 
   useEffect(() => {
     if (!hydrated || !userId) return;
