@@ -103,6 +103,25 @@ export function computeHealth(
   const expiredDocs = docs.filter((d) => documentStatus(d.expires) === "overdue");
   const expiringDocs = docs.filter((d) => documentStatus(d.expires) === "attention");
 
+  // Documents score is earned strictly from documents that exist for this vehicle.
+  const requiredDocs: { label: string; keywords: string[]; points: number }[] = [
+    { label: "Registration", keywords: ["registration", "licence", "license", "vehicle papers"], points: 7 },
+    { label: "Insurance", keywords: ["insurance"], points: 7 },
+    { label: "Inspection", keywords: ["inspection", "roadworth"], points: 6 },
+  ];
+  const docMatch = (keywords: string[]) =>
+    docs.filter((d) => keywords.some((k) => d.name.toLowerCase().includes(k)));
+  const requiredDocState = requiredDocs.map((req) => {
+    const matches = docMatch(req.keywords);
+    const valid = matches.filter((d) => documentStatus(d.expires) !== "overdue");
+    const expiringOnly = valid.every((d) => documentStatus(d.expires) === "attention");
+    const earned =
+      valid.length === 0 ? 0 : expiringOnly ? Math.round(req.points * 0.5) : req.points;
+    return { ...req, present: matches.length > 0, valid: valid.length > 0, earned };
+  });
+  const missingRequired = requiredDocState.filter((r) => !r.valid);
+
+
   const maintenanceScore = Math.max(0, 40 - due.length * 12 - soon.length * 3);
   const selfReported = vRecords.filter((r) => r.verification === "self");
   // Provider-verified records count far more towards trust than self-reported ones.
