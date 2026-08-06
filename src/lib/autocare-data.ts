@@ -306,3 +306,31 @@ export const daysUntil = (iso: string, today = TODAY) =>
   Math.round((new Date(`${iso}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86400000);
 
 export const vehicleLabel = (v: Vehicle) => `${v.year} ${v.make} ${v.model}`;
+
+/** Selectable fuel types. No default — blank means "not entered yet". */
+export const fuelTypeOptions = [
+  "Petrol",
+  "Diesel",
+  "Hybrid",
+  "Plug-in Hybrid",
+  "Electric",
+  "CNG",
+  "LPG",
+  "Other",
+] as const;
+
+/** Selectable transmission types. No default — blank means "not entered yet". */
+export const transmissionOptions = [
+  "Manual",
+  "Automatic",
+  "CVT",
+  "Semi-Automatic",
+  "Dual-Clutch (DCT)",
+  "Unknown",
+] as const;
+
+/** Display helper: never invent a value for a spec the owner hasn't entered. */
+export const orDash = (value?: string | null) => {
+  const v = (value ?? "").trim();
+  return v && v !== "—" ? v : "—";
+};
