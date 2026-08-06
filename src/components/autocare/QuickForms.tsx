@@ -554,6 +554,8 @@ export function EditVehicleDialog({
     plate: "",
     vin: "",
     mileage: "",
+    fuelType: "",
+    transmission: "",
   });
 
   // Reload the currently selected vehicle each time the dialog opens.
