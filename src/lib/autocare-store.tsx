@@ -131,7 +131,15 @@ export function computeHealth(
     4,
     20 - Math.floor(vehicle.mileage / 20000) * 2 - Math.max(0, age - 5),
   );
-  const docScore = Math.max(0, 20 - expiredDocs.length * 8 - expiringDocs.length * 3);
+  const requiredEarned = requiredDocState.reduce((sum, r) => sum + r.earned, 0);
+  // Valid documents that aren't one of the required types still earn a little credit.
+  const otherValidDocs = docs.filter(
+    (d) =>
+      documentStatus(d.expires) !== "overdue" &&
+      !requiredDocs.some((req) => req.keywords.some((k) => d.name.toLowerCase().includes(k))),
+  );
+  const docScore = docs.length === 0 ? 0 : Math.min(20, requiredEarned + otherValidDocs.length * 2);
+
 
   const score = Math.min(100, maintenanceScore + historyScore + mileageScore + docScore);
 
