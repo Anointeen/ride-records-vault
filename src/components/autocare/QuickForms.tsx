@@ -570,6 +570,8 @@ export function EditVehicleDialog({
         plate: vehicle.plate,
         vin: vehicle.vin,
         mileage: String(vehicle.mileage),
+        fuelType: vehicle.fuelType === "—" ? "" : vehicle.fuelType,
+        transmission: vehicle.transmission === "—" ? "" : vehicle.transmission,
       });
   }, [open, vehicle]);
 
