@@ -84,8 +84,8 @@ function SharedPassport() {
             ["VIN", vehicle.vin],
             ["Registration", vehicle.plate],
             ["Mileage", km(vehicle.mileage)],
-            ["Fuel", vehicle.fuelType],
-            ["Transmission", vehicle.transmission],
+            ["Fuel", orDash(vehicle.fuelType)],
+            ["Transmission", orDash(vehicle.transmission)],
             ["Owned since", formatDate(vehicle.ownedSince)],
           ].map(([k, v]) => (
             <div key={k} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">

@@ -116,8 +116,8 @@ function PassportPage() {
               ["VIN", vehicle.vin],
               ["Registration", vehicle.plate],
               ["Mileage", km(vehicle.mileage)],
-              ["Fuel", vehicle.fuelType],
-              ["Transmission", vehicle.transmission],
+              ["Fuel", orDash(vehicle.fuelType)],
+              ["Transmission", orDash(vehicle.transmission)],
               ["Owned since", formatDate(vehicle.ownedSince)],
               ["Recorded spend", naira(spend)],
             ].map(([k, v]) => (
