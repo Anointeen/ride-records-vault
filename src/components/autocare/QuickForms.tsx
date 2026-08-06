@@ -601,6 +601,8 @@ export function EditVehicleDialog({
           plate: form.plate.trim() || "—",
           vin: form.vin.trim() || "—",
           mileage: Math.round(mileage),
+          fuelType: form.fuelType,
+          transmission: form.transmission,
         });
         toast.success("Vehicle updated");
         return null;
