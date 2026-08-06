@@ -5,7 +5,7 @@ import { Printer, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge, EmptyState } from "@/components/autocare/ui";
 import { computeHealth } from "@/lib/autocare-store";
-import { TODAY, formatDate, km, vehicleLabel } from "@/lib/autocare-data";
+import { TODAY, formatDate, km, orDash, vehicleLabel } from "@/lib/autocare-data";
 import { printPassport } from "@/lib/passport-print";
 import { getSharedPassport } from "@/lib/passport-share.functions";
 

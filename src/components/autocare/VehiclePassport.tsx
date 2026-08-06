@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge } from "@/components/autocare/ui";
 import { bucketOf, documentStatus, useAutoCare } from "@/lib/autocare-store";
 import { printPassport } from "@/lib/passport-print";
-import { TODAY, formatDate, km, naira, vehicleLabel } from "@/lib/autocare-data";
+import { TODAY, formatDate, km, naira, orDash, vehicleLabel } from "@/lib/autocare-data";
 
 /**
  * Digital Vehicle Passport — the complete, verifiable history of one vehicle.

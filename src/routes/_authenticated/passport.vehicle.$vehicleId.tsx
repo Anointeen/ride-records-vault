@@ -5,7 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge, EmptyState, DashboardSkeleton } from "@/components/autocare/ui";
 import { bucketOf, computeHealth, documentStatus, useAutoCare } from "@/lib/autocare-store";
-import { TODAY, formatDate, km, naira, vehicleLabel } from "@/lib/autocare-data";
+import { TODAY, formatDate, km, naira, orDash, vehicleLabel } from "@/lib/autocare-data";
 import { printPassport } from "@/lib/passport-print";
 
 export const Route = createFileRoute("/_authenticated/passport/vehicle/$vehicleId")({

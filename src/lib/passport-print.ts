@@ -1,4 +1,4 @@
-import { TODAY, formatDate, km, vehicleLabel, type ServiceRecord, type Vehicle } from "@/lib/autocare-data";
+import { TODAY, formatDate, km, orDash, vehicleLabel, type ServiceRecord, type Vehicle } from "@/lib/autocare-data";
 import type { VehicleHealth } from "@/lib/autocare-store";
 
 interface PrintInput {
