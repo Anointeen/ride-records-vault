@@ -149,11 +149,21 @@ export function computeHealth(
       `Complete your overdue ${m.type.toLowerCase()} to improve your vehicle's maintenance status.`,
     );
   }
+  if (docs.length === 0) {
+    recommendations.push(
+      "Upload your registration, insurance and inspection documents to earn up to 20 points.",
+    );
+  } else if (missingRequired.length) {
+    recommendations.push(
+      `Add valid ${missingRequired.map((r) => r.label.toLowerCase()).join(", ")} document${missingRequired.length > 1 ? "s" : ""} to raise your documents score.`,
+    );
+  }
   if (expiredDocs.length) {
     recommendations.push(
       `Renew ${expiredDocs.map((d) => d.name).join(", ")} — expired documents reduce your score.`,
     );
   }
+
   if (verified.length === 0) {
     recommendations.push(
       "Book your next service through AutoCare to earn a Verified service record.",
