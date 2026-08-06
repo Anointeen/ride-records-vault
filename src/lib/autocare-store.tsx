@@ -197,12 +197,18 @@ export function computeHealth(
         label: "Documents",
         score: docScore,
         max: 20,
-        detail: expiredDocs.length
-          ? `${expiredDocs.length} expired`
-          : expiringDocs.length
-            ? `${expiringDocs.length} expiring soon`
-            : "All valid",
+        detail:
+          docs.length === 0
+            ? "No documents uploaded"
+            : expiredDocs.length
+              ? `${expiredDocs.length} expired · missing ${missingRequired.map((r) => r.label).join(", ") || "none"}`
+              : missingRequired.length
+                ? `Missing ${missingRequired.map((r) => r.label).join(", ")}`
+                : expiringDocs.length
+                  ? `${expiringDocs.length} expiring soon`
+                  : "All required documents valid",
       },
+
     ],
     recommendations,
     categories: [
