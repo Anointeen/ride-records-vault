@@ -5,7 +5,7 @@ import { Printer, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge, EmptyState } from "@/components/autocare/ui";
 import { computeHealth } from "@/lib/autocare-store";
-import { TODAY, formatDate, km, vehicleLabel } from "@/lib/autocare-data";
+import { TODAY, formatDate, km, orDash, vehicleLabel } from "@/lib/autocare-data";
 import { printPassport } from "@/lib/passport-print";
 import { getSharedPassport } from "@/lib/passport-share.functions";
 
@@ -84,8 +84,8 @@ function SharedPassport() {
             ["VIN", vehicle.vin],
             ["Registration", vehicle.plate],
             ["Mileage", km(vehicle.mileage)],
-            ["Fuel", vehicle.fuelType],
-            ["Transmission", vehicle.transmission],
+            ["Fuel", orDash(vehicle.fuelType)],
+            ["Transmission", orDash(vehicle.transmission)],
             ["Owned since", formatDate(vehicle.ownedSince)],
           ].map(([k, v]) => (
             <div key={k} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">

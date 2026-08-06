@@ -26,7 +26,7 @@ import { VehiclePassport } from "@/components/autocare/VehiclePassport";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { bucketOf, documentStatus, useAutoCare } from "@/lib/autocare-store";
-import { formatDate, km, naira, vehicleLabel } from "@/lib/autocare-data";
+import { formatDate, km, naira, orDash, vehicleLabel } from "@/lib/autocare-data";
 
 export const Route = createFileRoute("/_authenticated/my-car")({
   head: () => ({
@@ -115,8 +115,8 @@ function MyCar() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <StatTile label="Mileage" value={km(vehicle.mileage)} />
             <StatTile label="Plate" value={vehicle.plate} />
-            <StatTile label="Fuel" value={vehicle.fuelType} />
-            <StatTile label="Transmission" value={vehicle.transmission} />
+            <StatTile label="Fuel" value={orDash(vehicle.fuelType)} />
+            <StatTile label="Transmission" value={orDash(vehicle.transmission)} />
             <StatTile label="VIN" value={vehicle.vin} />
             <StatTile label="Health" value={`${health.score}/100`} />
           </div>

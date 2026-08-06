@@ -12,8 +12,65 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useAutoCare } from "@/lib/autocare-store";
-import { TODAY } from "@/lib/autocare-data";
+import { TODAY, fuelTypeOptions, transmissionOptions } from "@/lib/autocare-data";
+
+/** Fuel type + transmission pickers, shared by Add and Edit vehicle. */
+function SpecFields({
+  idPrefix,
+  fuelType,
+  transmission,
+  onFuelType,
+  onTransmission,
+}: {
+  idPrefix: string;
+  fuelType: string;
+  transmission: string;
+  onFuelType: (v: string) => void;
+  onTransmission: (v: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div>
+        <Label htmlFor={`${idPrefix}fuel`}>Fuel type</Label>
+        <Select value={fuelType || undefined} onValueChange={onFuelType}>
+          <SelectTrigger id={`${idPrefix}fuel`} className="w-full">
+            <SelectValue placeholder="Not specified" />
+          </SelectTrigger>
+          <SelectContent>
+            {fuelTypeOptions.map((o) => (
+              <SelectItem key={o} value={o}>
+                {o}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label htmlFor={`${idPrefix}trans`}>Transmission</Label>
+        <Select value={transmission || undefined} onValueChange={onTransmission}>
+          <SelectTrigger id={`${idPrefix}trans`} className="w-full">
+            <SelectValue placeholder="Not specified" />
+          </SelectTrigger>
+          <SelectContent>
+            {transmissionOptions.map((o) => (
+              <SelectItem key={o} value={o}>
+                {o}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
+}
 
 function FormDialog({
   open,
@@ -375,8 +432,8 @@ export function AddVehicleDialog({ open, onOpenChange }: { open: boolean; onOpen
     plate: "",
     vin: "",
     mileage: "",
-    fuelType: "Petrol",
-    transmission: "Automatic",
+    fuelType: "",
+    transmission: "",
   });
 
   useEffect(() => {
@@ -390,8 +447,8 @@ export function AddVehicleDialog({ open, onOpenChange }: { open: boolean; onOpen
         plate: "",
         vin: "",
         mileage: "",
-        fuelType: "Petrol",
-        transmission: "Automatic",
+        fuelType: "",
+        transmission: "",
       });
   }, [open]);
 
@@ -469,6 +526,13 @@ export function AddVehicleDialog({ open, onOpenChange }: { open: boolean; onOpen
           <Input id="vvin" value={form.vin} onChange={set("vin")} />
         </div>
       </div>
+      <SpecFields
+        idPrefix="v"
+        fuelType={form.fuelType}
+        transmission={form.transmission}
+        onFuelType={(v) => setForm((f) => ({ ...f, fuelType: v }))}
+        onTransmission={(v) => setForm((f) => ({ ...f, transmission: v }))}
+      />
     </FormDialog>
   );
 }
@@ -490,6 +554,8 @@ export function EditVehicleDialog({
     plate: "",
     vin: "",
     mileage: "",
+    fuelType: "",
+    transmission: "",
   });
 
   // Reload the currently selected vehicle each time the dialog opens.
@@ -504,6 +570,8 @@ export function EditVehicleDialog({
         plate: vehicle.plate,
         vin: vehicle.vin,
         mileage: String(vehicle.mileage),
+        fuelType: vehicle.fuelType === "—" ? "" : vehicle.fuelType,
+        transmission: vehicle.transmission === "—" ? "" : vehicle.transmission,
       });
   }, [open, vehicle]);
 
@@ -533,6 +601,8 @@ export function EditVehicleDialog({
           plate: form.plate.trim() || "—",
           vin: form.vin.trim() || "—",
           mileage: Math.round(mileage),
+          fuelType: form.fuelType,
+          transmission: form.transmission,
         });
         toast.success("Vehicle updated");
         return null;
@@ -578,6 +648,13 @@ export function EditVehicleDialog({
           <Input id="evvin" value={form.vin} onChange={set("vin")} />
         </div>
       </div>
+      <SpecFields
+        idPrefix="ev"
+        fuelType={form.fuelType}
+        transmission={form.transmission}
+        onFuelType={(v) => setForm((f) => ({ ...f, fuelType: v }))}
+        onTransmission={(v) => setForm((f) => ({ ...f, transmission: v }))}
+      />
     </FormDialog>
   );
 }

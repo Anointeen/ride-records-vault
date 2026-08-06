@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge } from "@/components/autocare/ui";
 import { bucketOf, documentStatus, useAutoCare } from "@/lib/autocare-store";
 import { printPassport } from "@/lib/passport-print";
-import { TODAY, formatDate, km, naira, vehicleLabel } from "@/lib/autocare-data";
+import { TODAY, formatDate, km, naira, orDash, vehicleLabel } from "@/lib/autocare-data";
 
 /**
  * Digital Vehicle Passport — the complete, verifiable history of one vehicle.
@@ -50,7 +50,7 @@ export function VehiclePassport({
         "",
         `Vehicle: ${vehicleLabel(vehicle)} ${vehicle.trim}`,
         `VIN: ${vehicle.vin}   Plate: ${vehicle.plate}`,
-        `Fuel: ${vehicle.fuelType}   Transmission: ${vehicle.transmission}`,
+        `Fuel: ${orDash(vehicle.fuelType)}   Transmission: ${orDash(vehicle.transmission)}`,
         `Mileage: ${km(vehicle.mileage)}`,
         "",
         `Health score: ${health.score}/100`,
@@ -113,8 +113,8 @@ export function VehiclePassport({
                 ["VIN", vehicle.vin],
                 ["Registration", vehicle.plate],
                 ["Mileage", km(vehicle.mileage)],
-                ["Fuel", vehicle.fuelType],
-                ["Transmission", vehicle.transmission],
+                ["Fuel", orDash(vehicle.fuelType)],
+                ["Transmission", orDash(vehicle.transmission)],
                 ["Owned since", formatDate(vehicle.ownedSince)],
               ].map(([k, v]) => (
                 <div key={k} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">

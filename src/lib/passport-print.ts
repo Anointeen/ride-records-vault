@@ -1,4 +1,4 @@
-import { TODAY, formatDate, km, vehicleLabel, type ServiceRecord, type Vehicle } from "@/lib/autocare-data";
+import { TODAY, formatDate, km, orDash, vehicleLabel, type ServiceRecord, type Vehicle } from "@/lib/autocare-data";
 import type { VehicleHealth } from "@/lib/autocare-store";
 
 interface PrintInput {
@@ -61,8 +61,8 @@ export function printPassport({ vehicle, health, verified, selfReported, publicV
     <div><span class="muted">VIN</span><span>${esc(vehicle.vin)}</span></div>
     <div><span class="muted">Registration</span><span>${esc(vehicle.plate)}</span></div>
     <div><span class="muted">Mileage</span><span>${esc(km(vehicle.mileage))}</span></div>
-    <div><span class="muted">Fuel</span><span>${esc(vehicle.fuelType)}</span></div>
-    <div><span class="muted">Transmission</span><span>${esc(vehicle.transmission)}</span></div>
+    <div><span class="muted">Fuel</span><span>${esc(orDash(vehicle.fuelType))}</span></div>
+    <div><span class="muted">Transmission</span><span>${esc(orDash(vehicle.transmission))}</span></div>
     <div><span class="muted">Owned since</span><span>${esc(formatDate(vehicle.ownedSince))}</span></div>
   </div>
 
