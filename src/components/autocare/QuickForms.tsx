@@ -526,6 +526,13 @@ export function AddVehicleDialog({ open, onOpenChange }: { open: boolean; onOpen
           <Input id="vvin" value={form.vin} onChange={set("vin")} />
         </div>
       </div>
+      <SpecFields
+        idPrefix="v"
+        fuelType={form.fuelType}
+        transmission={form.transmission}
+        onFuelType={(v) => setForm((f) => ({ ...f, fuelType: v }))}
+        onTransmission={(v) => setForm((f) => ({ ...f, transmission: v }))}
+      />
     </FormDialog>
   );
 }
