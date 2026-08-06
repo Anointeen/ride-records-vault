@@ -432,8 +432,8 @@ export function AddVehicleDialog({ open, onOpenChange }: { open: boolean; onOpen
     plate: "",
     vin: "",
     mileage: "",
-    fuelType: "Petrol",
-    transmission: "Automatic",
+    fuelType: "",
+    transmission: "",
   });
 
   useEffect(() => {
