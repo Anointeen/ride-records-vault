@@ -642,6 +642,13 @@ export function EditVehicleDialog({
           <Input id="evvin" value={form.vin} onChange={set("vin")} />
         </div>
       </div>
+      <SpecFields
+        idPrefix="ev"
+        fuelType={form.fuelType}
+        transmission={form.transmission}
+        onFuelType={(v) => setForm((f) => ({ ...f, fuelType: v }))}
+        onTransmission={(v) => setForm((f) => ({ ...f, transmission: v }))}
+      />
     </FormDialog>
   );
 }
