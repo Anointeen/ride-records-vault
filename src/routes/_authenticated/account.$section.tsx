@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Check, ChevronRight, ShieldCheck } from "lucide-react";
+import { Check, ChevronRight, Loader2, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Panel, StatTile } from "@/components/autocare/ui";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -13,14 +13,13 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   currencies,
-  emailValid,
   languages,
   phoneValid,
   useAccountSettings,
   type AccountSettings,
 } from "@/lib/account-settings";
 import { useAutoCare } from "@/lib/autocare-store";
-import { profileName, useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 
 const sections = {
   personal: { title: "Personal information", blurb: "Your name and contact details." },
@@ -35,6 +34,13 @@ const sections = {
 } as const;
 
 type SectionKey = keyof typeof sections;
+
+/** Personal-information draft, mirroring the writable `profiles` columns. */
+interface Identity {
+  first: string;
+  last: string;
+  phone: string;
+}
 
 export const Route = createFileRoute("/_authenticated/account/$section")({
   head: ({ params }) => {
@@ -61,21 +67,35 @@ export const Route = createFileRoute("/_authenticated/account/$section")({
 /** Sticky, always-reachable Save / Cancel bar (mobile-safe). */
 function ActionBar({
   dirty,
+  busy = false,
   onSave,
   onCancel,
 }: {
   dirty: boolean;
+  /** Blocks a second submit while a save is in flight. */
+  busy?: boolean;
   onSave: () => void;
   onCancel: () => void;
 }) {
   return (
     <div className="sticky bottom-20 z-10 -mx-4 mt-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 md:bottom-0">
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="secondary" className="min-h-11 w-full sm:w-auto" onClick={onCancel} disabled={!dirty}>
+        <Button
+          variant="secondary"
+          className="min-h-11 w-full sm:w-auto"
+          onClick={onCancel}
+          disabled={!dirty || busy}
+        >
           Cancel
         </Button>
-        <Button className="min-h-11 w-full sm:w-auto" onClick={onSave} disabled={!dirty}>
-          <Check /> Save changes
+        <Button
+          className="min-h-11 w-full sm:w-auto"
+          onClick={onSave}
+          disabled={!dirty || busy}
+          aria-busy={busy}
+        >
+          {busy ? <Loader2 className="animate-spin" /> : <Check />}
+          {busy ? "Saving…" : "Save changes"}
         </Button>
       </div>
     </div>
@@ -145,29 +165,77 @@ function AccountSection() {
   const { section } = Route.useParams();
   const navigate = useNavigate();
   const meta = sections[section as SectionKey];
-  const { profile, user: authUser } = useAuth();
+  const { profile, profileLoading, user: authUser, updateProfile } = useAuth();
   const { settings, save, loaded } = useAccountSettings(authUser?.id);
   const { vehicles } = useAutoCare();
 
-  // The signed-in user's Supabase profile is the source of identity; the local
-  // store only supplies a value once they have edited one here.
-  const current = useMemo<AccountSettings>(
-    () => ({
-      ...settings,
-      fullName: settings.fullName || profileName(profile),
-      email: settings.email || profile?.email || authUser?.email || "",
-      phone: settings.phone || profile?.phone || "",
-    }),
-    [settings, profile, authUser],
-  );
-
-  const [draft, setDraft] = useState<AccountSettings>(current);
+  const [draft, setDraft] = useState<AccountSettings>(settings);
 
   useEffect(() => {
-    setDraft(current);
-  }, [current]);
+    setDraft(settings);
+  }, [settings]);
 
-  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(current), [draft, current]);
+  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(settings), [draft, settings]);
+
+  /* ---- personal information: backed by the Supabase profile, not storage ---- */
+
+  const identityOf = useCallback(
+    (): Identity => ({
+      first: profile?.first_name ?? "",
+      last: profile?.last_name ?? "",
+      phone: profile?.phone ?? "",
+    }),
+    [profile],
+  );
+
+  const [identity, setIdentity] = useState<Identity>(identityOf);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Re-seed from the profile whenever it loads or changes underneath us.
+  useEffect(() => {
+    setIdentity(identityOf());
+    setSaveError(null);
+  }, [identityOf]);
+
+  const identityErrors = {
+    first: identity.first.trim().length < 2 ? "Enter your first name." : "",
+    phone: phoneValid(identity.phone) ? "" : "Enter a valid phone number.",
+  };
+  const saved = identityOf();
+  const identityDirty =
+    identity.first !== saved.first ||
+    identity.last !== saved.last ||
+    identity.phone !== saved.phone;
+
+  /** Saves to Supabase and only reports success once the write is confirmed. */
+  const saveIdentity = async () => {
+    if (saving) return;
+    if (Object.values(identityErrors).some(Boolean)) {
+      toast.error("Fix the highlighted fields before saving");
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateProfile({
+        first_name: identity.first.trim(),
+        last_name: identity.last.trim(),
+        phone: identity.phone.trim(),
+      });
+      toast.success("Personal information saved");
+    } catch (err) {
+      const raw = (err instanceof Error ? err.message : "").toLowerCase();
+      const friendly =
+        raw.includes("rows") || raw.includes("not found")
+          ? "We couldn't find your profile. Please sign out and back in, then try again."
+          : "We couldn't save your details. Check your connection and try again.";
+      setSaveError(friendly);
+      toast.error(friendly);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (!meta) {
     return (
@@ -185,18 +253,8 @@ function AccountSection() {
     );
   }
 
-  const errors = {
-    fullName: draft.fullName.trim().length < 2 ? "Enter your full name." : "",
-    email: emailValid(draft.email) ? "" : "Enter a valid email address.",
-    phone: phoneValid(draft.phone) ? "" : "Enter a valid phone number.",
-  };
-  const hasErrors = Object.values(errors).some(Boolean);
-
+  /** Device-local preference sections. Personal information uses saveIdentity. */
   const commit = () => {
-    if (hasErrors) {
-      toast.error("Fix the highlighted fields before saving");
-      return;
-    }
     save(draft);
     toast.success(`${meta.title} saved`);
   };
@@ -206,7 +264,7 @@ function AccountSection() {
 
   return (
     <AppShell title={meta.title} subtitle={meta.blurb} backTo="/profile" backLabel="Profile">
-      {!loaded ? (
+      {!loaded || profileLoading ? (
         <div className="space-y-3">
           <Skeleton className="h-24 w-full rounded-2xl" />
           <Skeleton className="h-40 w-full rounded-2xl" />
@@ -220,52 +278,85 @@ function AccountSection() {
                   className="grid gap-4 sm:grid-cols-2"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    commit();
+                    void saveIdentity();
                   }}
                 >
-                  <Field id="fullName" label="Full name" error={errors.fullName}>
+                  <Field id="firstName" label="First name" error={identityErrors.first}>
                     <Input
-                      id="fullName"
+                      id="firstName"
                       className="w-full"
-                      value={draft.fullName}
-                      autoComplete="name"
-                      aria-invalid={!!errors.fullName}
-                      aria-describedby={errors.fullName ? "fullName-error" : undefined}
-                      onChange={(e) => set("fullName", e.target.value)}
+                      value={identity.first}
+                      autoComplete="given-name"
+                      disabled={saving}
+                      aria-invalid={!!identityErrors.first}
+                      aria-describedby={identityErrors.first ? "firstName-error" : undefined}
+                      onChange={(e) => setIdentity((i) => ({ ...i, first: e.target.value }))}
                     />
                   </Field>
-                  <Field id="email" label="Email address" error={errors.email}>
+                  <Field id="lastName" label="Last name">
                     <Input
-                      id="email"
-                      type="email"
-                      inputMode="email"
+                      id="lastName"
                       className="w-full"
-                      value={draft.email}
-                      autoComplete="email"
-                      aria-invalid={!!errors.email}
-                      aria-describedby={errors.email ? "email-error" : undefined}
-                      onChange={(e) => set("email", e.target.value)}
+                      value={identity.last}
+                      autoComplete="family-name"
+                      disabled={saving}
+                      onChange={(e) => setIdentity((i) => ({ ...i, last: e.target.value }))}
                     />
                   </Field>
-                  <Field id="phone" label="Phone number" hint="Used for booking updates." error={errors.phone}>
+                  <Field
+                    id="phone"
+                    label="Phone number"
+                    hint="Used for booking updates."
+                    error={identityErrors.phone}
+                  >
                     <Input
                       id="phone"
                       type="tel"
                       inputMode="tel"
                       className="w-full"
-                      value={draft.phone}
+                      value={identity.phone}
                       autoComplete="tel"
-                      aria-invalid={!!errors.phone}
-                      aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
-                      onChange={(e) => set("phone", e.target.value)}
+                      disabled={saving}
+                      aria-invalid={!!identityErrors.phone}
+                      aria-describedby={identityErrors.phone ? "phone-error" : "phone-hint"}
+                      onChange={(e) => setIdentity((i) => ({ ...i, phone: e.target.value }))}
                     />
                   </Field>
-                  <button type="submit" className="sr-only">
+                  <Field
+                    id="email"
+                    label="Email address"
+                    hint="The address you sign in with. Changing it needs email verification, which isn't available yet."
+                  >
+                    <Input
+                      id="email"
+                      type="email"
+                      className="w-full"
+                      value={authUser?.email ?? profile?.email ?? ""}
+                      autoComplete="email"
+                      readOnly
+                      disabled
+                      aria-describedby="email-hint"
+                    />
+                  </Field>
+                  <button type="submit" className="sr-only" disabled={saving}>
                     Save changes
                   </button>
                 </form>
+                {saveError ? (
+                  <p role="alert" className="mt-3 text-xs text-destructive">
+                    {saveError}
+                  </p>
+                ) : null}
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
+              <ActionBar
+                dirty={identityDirty}
+                busy={saving}
+                onSave={() => void saveIdentity()}
+                onCancel={() => {
+                  setIdentity(identityOf());
+                  setSaveError(null);
+                }}
+              />
             </>
           )}
 
@@ -312,7 +403,7 @@ function AccountSection() {
                   />
                 </ul>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
             </>
           )}
 
@@ -350,7 +441,7 @@ function AccountSection() {
                   />
                 </ul>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
             </>
           )}
 
@@ -382,7 +473,7 @@ function AccountSection() {
                   ))}
                 </RadioGroup>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
             </>
           )}
 
@@ -416,7 +507,7 @@ function AccountSection() {
                   </button>
                 </form>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
             </>
           )}
 
@@ -450,7 +541,7 @@ function AccountSection() {
                   Share links never include your contact details, documents or expenses.
                 </p>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
             </>
           )}
 
@@ -485,7 +576,7 @@ function AccountSection() {
                   ))}
                 </div>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
             </>
           )}
 
@@ -510,7 +601,10 @@ function AccountSection() {
 
           <p className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 pb-2 text-xs text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-            <span>Settings are stored on this device until Cloud accounts are enabled.</span>
+            <span>
+              Your name and phone number are saved to your AutoCare account. Language, currency,
+              location and the other preferences here are kept on this device.
+            </span>
           </p>
         </div>
       )}

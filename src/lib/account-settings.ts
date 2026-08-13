@@ -2,14 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 
 /**
  * Device-local account preferences, persisted to localStorage and keyed by user
- * id. Identity fields start empty here — the signed-in user's real name, email
- * and phone come from their Supabase profile, and this store only holds a local
- * override once they edit one.
+ * id. Personal identity is deliberately absent: name, phone and email belong to
+ * the user's Supabase `profiles` row and their auth account, which are the
+ * canonical sources. Only genuine per-device preferences live here.
  */
 export interface AccountSettings {
-  fullName: string;
-  email: string;
-  phone: string;
   language: string;
   currency: string;
   city: string;
@@ -33,9 +30,6 @@ export interface AccountSettings {
 }
 
 export const defaultSettings: AccountSettings = {
-  fullName: "",
-  email: "",
-  phone: "",
   language: "en-NG",
   currency: "NGN",
   city: "",
@@ -48,8 +42,8 @@ export const defaultSettings: AccountSettings = {
 };
 
 /**
- * Namespaced per user. A single shared key would show whoever signs in next on
- * this device the previous account's name, email and phone.
+ * Namespaced per user, so switching accounts on a shared device never leaves
+ * the previous account's preferences on screen.
  */
 const keyFor = (userId: string | null | undefined) =>
   userId ? `autocare.settings.v1:${userId}` : null;

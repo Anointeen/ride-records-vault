@@ -23,6 +23,8 @@ export interface Profile {
 
 interface AuthContextValue {
   loading: boolean;
+  /** True while the signed-in user's profile row is being fetched. */
+  profileLoading: boolean;
   session: Session | null;
   user: User | null;
   profile: Profile | null;
@@ -78,14 +80,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
 
   const loadProfile = useCallback(async (userId: string) => {
-    const { data } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .maybeSingle();
-    setProfile((data as Profile | null) ?? null);
+    setProfileLoading(true);
+    try {
+      const { data } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .maybeSingle();
+      setProfile((data as Profile | null) ?? null);
+    } finally {
+      setProfileLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -119,27 +127,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       loading,
+      profileLoading,
       session,
       user: session?.user ?? null,
       profile,
       refreshProfile: async () => {
         if (userId) await loadProfile(userId);
       },
+      /**
+       * Updates this user's row and reads it back, so callers can only report
+       * success once Postgres has confirmed the write. RLS
+       * (`USING auth.uid() = id`) is what actually scopes it; the explicit
+       * filter keeps the statement narrow, and `.single()` surfaces a real
+       * error when no row matched rather than silently succeeding.
+       *
+       * `email` is intentionally not written here — `auth.users.email` is the
+       * address the user signs in with, and changing it requires Supabase's
+       * verification flow.
+       */
       updateProfile: async (patch) => {
         if (!userId) throw new Error("Not signed in");
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from("profiles")
-          .upsert({ id: userId, ...patch })
-          .eq("id", userId);
+          .update(patch)
+          .eq("id", userId)
+          .select()
+          .single();
         if (error) throw error;
-        await loadProfile(userId);
+        setProfile(data as Profile);
       },
       signOut: async () => {
         await supabase.auth.signOut();
         setProfile(null);
       },
     }),
-    [loading, session, profile, userId, loadProfile],
+    [loading, profileLoading, session, profile, userId, loadProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
