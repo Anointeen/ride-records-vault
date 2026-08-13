@@ -14,12 +14,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Panel, StatusBadge } from "@/components/autocare/ui";
 import { useAutoCare } from "@/lib/autocare-store";
 import {
-  TODAY,
   bookingStatusMeta,
   formatDate,
   formatShortDate,
   naira,
   serviceCatalog,
+  toISODate,
+  todayISO,
   vehicleLabel,
   type Booking,
 } from "@/lib/autocare-data";
@@ -34,11 +35,11 @@ function hash(str: string) {
 
 function nextDays(count: number) {
   const out: string[] = [];
-  const d = new Date(`${TODAY}T00:00:00`);
+  const d = new Date(`${todayISO()}T00:00:00`);
   for (let i = 1; i <= count; i++) {
     const n = new Date(d);
     n.setDate(d.getDate() + i);
-    out.push(n.toISOString().slice(0, 10));
+    out.push(toISODate(n));
   }
   return out;
 }

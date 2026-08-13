@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAutoCare } from "@/lib/autocare-store";
-import { TODAY, fuelTypeOptions, transmissionOptions } from "@/lib/autocare-data";
+import { fuelTypeOptions, todayISO, transmissionOptions } from "@/lib/autocare-data";
 
 /** Fuel type + transmission pickers, shared by Add and Edit vehicle. */
 function SpecFields({
@@ -167,7 +167,7 @@ export function AddRecordDialog({
 }) {
   const { vehicle, addRecord } = useAutoCare();
   const [type, setType] = useState("");
-  const [date, setDate] = useState(TODAY);
+  const [date, setDate] = useState(todayISO());
   const [mileage, setMileage] = useState("");
   const [cost, setCost] = useState("");
   const [workshop, setWorkshop] = useState("");
@@ -176,7 +176,7 @@ export function AddRecordDialog({
   useEffect(() => {
     if (open && vehicle) {
       setType(preset?.type ?? "");
-      setDate(TODAY);
+      setDate(todayISO());
       setMileage(String(vehicle.mileage));
       setCost("");
       setWorkshop("");
@@ -247,7 +247,7 @@ export function AddRecordDialog({
 
 export function AddFuelDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { vehicle, addFuel, addExpense, updateMileage } = useAutoCare();
-  const [date, setDate] = useState(TODAY);
+  const [date, setDate] = useState(todayISO());
   const [mileage, setMileage] = useState("");
   const [litres, setLitres] = useState("");
   const [price, setPrice] = useState("");
@@ -255,7 +255,7 @@ export function AddFuelDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 
   useEffect(() => {
     if (open && vehicle) {
-      setDate(TODAY);
+      setDate(todayISO());
       setMileage(String(vehicle.mileage));
       setLitres("");
       setPrice("");
@@ -326,14 +326,14 @@ export function AddFuelDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 
 export function AddExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { vehicle, addExpense } = useAutoCare();
-  const [date, setDate] = useState(TODAY);
+  const [date, setDate] = useState(todayISO());
   const [category, setCategory] = useState("Maintenance");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
 
   useEffect(() => {
     if (open) {
-      setDate(TODAY);
+      setDate(todayISO());
       setCategory("Maintenance");
       setAmount("");
       setNote("");
@@ -480,7 +480,7 @@ export function AddVehicleDialog({ open, onOpenChange }: { open: boolean; onOpen
           plate: form.plate.trim() || "—",
           vin: form.vin.trim() || "—",
           photo: "generic",
-          ownedSince: TODAY,
+          ownedSince: todayISO(),
         });
         toast.success("Vehicle added");
         return null;

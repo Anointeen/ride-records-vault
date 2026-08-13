@@ -1,4 +1,4 @@
-import { TODAY, formatDate, km, orDash, vehicleLabel, type ServiceRecord, type Vehicle } from "@/lib/autocare-data";
+import { formatDate, km, orDash, todayISO, vehicleLabel, type ServiceRecord, type Vehicle } from "@/lib/autocare-data";
 import type { VehicleHealth } from "@/lib/autocare-store";
 
 interface PrintInput {
@@ -54,7 +54,7 @@ export function printPassport({ vehicle, health, verified, selfReported, publicV
 </style></head>
 <body>
   <h1>AutoCare — Digital Vehicle Passport</h1>
-  <p class="sub">${esc(vehicleLabel(vehicle))} ${esc(vehicle.trim)} · ${esc(vehicle.plate)} · generated ${esc(formatDate(TODAY))}${publicView ? " · shared read-only copy" : ""}</p>
+  <p class="sub">${esc(vehicleLabel(vehicle))} ${esc(vehicle.trim)} · ${esc(vehicle.plate)} · generated ${esc(formatDate(todayISO()))}${publicView ? " · shared read-only copy" : ""}</p>
 
   <h2>Vehicle</h2>
   <div class="grid">

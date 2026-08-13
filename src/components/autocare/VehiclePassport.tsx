@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge } from "@/components/autocare/ui";
 import { bucketOf, documentStatus, useAutoCare } from "@/lib/autocare-store";
 import { printPassport } from "@/lib/passport-print";
-import { TODAY, formatDate, km, naira, orDash, vehicleLabel } from "@/lib/autocare-data";
+import { formatDate, km, naira, orDash, todayISO, vehicleLabel } from "@/lib/autocare-data";
 
 /**
  * Digital Vehicle Passport — the complete, verifiable history of one vehicle.
@@ -46,7 +46,7 @@ export function VehiclePassport({
     try {
       const lines = [
         "AUTOCARE — DIGITAL VEHICLE PASSPORT",
-        `Generated ${formatDate(TODAY)}`,
+        `Generated ${formatDate(todayISO())}`,
         "",
         `Vehicle: ${vehicleLabel(vehicle)} ${vehicle.trim}`,
         `VIN: ${vehicle.vin}   Plate: ${vehicle.plate}`,
@@ -100,7 +100,8 @@ export function VehiclePassport({
             <ShieldCheck className="size-5 text-primary" /> Digital Vehicle Passport
           </DialogTitle>
           <DialogDescription>
-            Your vehicle's complete digital history, built over time · generated {formatDate(TODAY)}
+            Your vehicle's complete digital history, built over time · generated{" "}
+            {formatDate(todayISO())}
           </DialogDescription>
         </DialogHeader>
 

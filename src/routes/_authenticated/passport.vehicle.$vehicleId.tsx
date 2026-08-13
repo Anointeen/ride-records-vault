@@ -5,7 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge, EmptyState, DashboardSkeleton } from "@/components/autocare/ui";
 import { bucketOf, computeHealth, documentStatus, useAutoCare } from "@/lib/autocare-store";
-import { TODAY, formatDate, km, naira, orDash, vehicleLabel } from "@/lib/autocare-data";
+import { formatDate, km, naira, orDash, todayISO, vehicleLabel } from "@/lib/autocare-data";
 import { printPassport } from "@/lib/passport-print";
 
 export const Route = createFileRoute("/_authenticated/passport/vehicle/$vehicleId")({
@@ -90,7 +90,7 @@ function PassportPage() {
               </h2>
               <p className="text-sm text-muted-foreground">
                 {verified.length} verified · {selfReported.length} self-reported records · generated{" "}
-                {formatDate(TODAY)}
+                {formatDate(todayISO())}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

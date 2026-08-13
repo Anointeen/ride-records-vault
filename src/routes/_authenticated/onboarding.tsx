@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError } from "@/components/auth/AuthLayout";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { TODAY } from "@/lib/autocare-data";
+import { todayISO } from "@/lib/autocare-data";
 import { useAutoCare } from "@/lib/autocare-store";
 import { displayName, useAuth } from "@/lib/auth";
 
@@ -83,7 +83,7 @@ function Onboarding() {
       plate: form.plate.trim(),
       vin: form.vin.trim(),
       photo: "",
-      ownedSince: TODAY,
+      ownedSince: todayISO(),
     });
     toast.success("Vehicle added to your garage");
     await finish(true);

@@ -30,8 +30,19 @@ export const user = {
   memberSince: "March 2024",
 };
 
-/** "Today" for the demo dataset. */
-export const TODAY = "2026-07-28";
+/**
+ * Every date in AutoCare is a plain YYYY-MM-DD on the owner's own calendar.
+ * These helpers read local date parts on purpose: `toISOString().slice(0, 10)`
+ * converts to UTC first and lands on the previous day for any timezone east of
+ * it, which would silently shift due dates and log entries for Lagos users.
+ */
+export const toISODate = (d: Date): string => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+/** Today, as the owner's calendar sees it. */
+export const todayISO = (): string => toISODate(new Date());
 
 export interface Vehicle {
   id: string;
@@ -291,7 +302,7 @@ export const formatShortDate = (iso: string) => {
   return d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" });
 };
 
-export const relativeDay = (iso: string, today = TODAY) => {
+export const relativeDay = (iso: string, today = todayISO()) => {
   const a = new Date(`${iso}T00:00:00`).getTime();
   const b = new Date(`${today}T00:00:00`).getTime();
   const days = Math.round((b - a) / 86400000);
@@ -302,7 +313,7 @@ export const relativeDay = (iso: string, today = TODAY) => {
   return formatDate(iso);
 };
 
-export const daysUntil = (iso: string, today = TODAY) =>
+export const daysUntil = (iso: string, today = todayISO()) =>
   Math.round((new Date(`${iso}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86400000);
 
 export const vehicleLabel = (v: Vehicle) => `${v.year} ${v.make} ${v.model}`;

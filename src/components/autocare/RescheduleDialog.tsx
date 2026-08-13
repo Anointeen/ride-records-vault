@@ -10,7 +10,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAutoCare } from "@/lib/autocare-store";
-import { TODAY, formatDate, formatShortDate, type Booking } from "@/lib/autocare-data";
+import {
+  formatDate,
+  formatShortDate,
+  toISODate,
+  todayISO,
+  type Booking,
+} from "@/lib/autocare-data";
 import { cn } from "@/lib/utils";
 
 /** Deterministic pseudo-availability, matching the booking flow. */
@@ -22,11 +28,11 @@ function hash(str: string) {
 
 function nextDays(count: number) {
   const out: string[] = [];
-  const d = new Date(`${TODAY}T00:00:00`);
+  const d = new Date(`${todayISO()}T00:00:00`);
   for (let i = 1; i <= count; i++) {
     const n = new Date(d);
     n.setDate(d.getDate() + i);
-    out.push(n.toISOString().slice(0, 10));
+    out.push(toISODate(n));
   }
   return out;
 }

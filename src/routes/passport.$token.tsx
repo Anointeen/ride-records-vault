@@ -5,7 +5,7 @@ import { Printer, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge, EmptyState } from "@/components/autocare/ui";
 import { computeHealth } from "@/lib/autocare-store";
-import { TODAY, formatDate, km, orDash, vehicleLabel } from "@/lib/autocare-data";
+import { formatDate, km, orDash, todayISO, vehicleLabel } from "@/lib/autocare-data";
 import { printPassport } from "@/lib/passport-print";
 import { getSharedPassport } from "@/lib/passport-share.functions";
 
@@ -72,7 +72,7 @@ function SharedPassport() {
           {vehicleLabel(vehicle)} {vehicle.trim}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Read-only copy shared by the owner · generated {formatDate(TODAY)}
+          Read-only copy shared by the owner · generated {formatDate(todayISO())}
         </p>
       </header>
 

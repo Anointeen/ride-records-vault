@@ -11,10 +11,11 @@ import {
 import { toast } from "sonner";
 import {
 
-  TODAY,
   daysUntil,
   formatDate,
   providers as fallbackProviders,
+  toISODate,
+  todayISO,
   vehicleLabel,
   type ActivityEntry,
   type AppNotification,
@@ -126,7 +127,7 @@ export function computeHealth(
   const selfReported = vRecords.filter((r) => r.verification === "self");
   // Provider-verified records count far more towards trust than self-reported ones.
   const historyScore = Math.min(20, verified.length * 6 + selfReported.length * 2);
-  const age = new Date(`${TODAY}T00:00:00`).getFullYear() - vehicle.year;
+  const age = Number(todayISO().slice(0, 4)) - vehicle.year;
   const mileageScore = Math.max(
     4,
     20 - Math.floor(vehicle.mileage / 20000) * 2 - Math.max(0, age - 5),
@@ -400,7 +401,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
 
   const pushActivity = (s: AutoCareState, vehicleId: string, label: string, detail: string) => ({
     ...s,
-    activity: [{ id: uid("a"), vehicleId, label, detail, date: TODAY }, ...s.activity],
+    activity: [{ id: uid("a"), vehicleId, label, detail, date: todayISO() }, ...s.activity],
   });
 
   const value = useMemo<AutoCareContextValue>(() => {
@@ -573,7 +574,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           id: uid("b"),
           ref: `AC-${Math.floor(1000 + Math.random() * 8999)}`,
           status: "pending",
-          createdAt: TODAY,
+          createdAt: todayISO(),
         };
         const provider = providerList.find((p) => p.id === b.providerId);
         patch((s) =>
@@ -587,7 +588,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
                   vehicleId: b.vehicleId,
                   title: "Booking requested",
                   body: `${provider?.name ?? "Provider"} · ${formatDate(b.date)}, ${b.time}. Reference ${booking.ref}.`,
-                  date: TODAY,
+                  date: todayISO(),
                   tone: "attention" as HealthStatus,
                 },
                 ...s.notifications,
@@ -684,7 +685,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
                   vehicleId: booking.vehicleId,
                   title: "Verified service record added",
                   body: `${booking.service} at ${provider?.name ?? "AutoCare partner"} is now part of your Digital Vehicle Passport.`,
-                  date: TODAY,
+                  date: todayISO(),
                   tone: "good" as HealthStatus,
                 },
                 ...s.notifications,
@@ -719,7 +720,7 @@ function nextDueDate(from: string, intervalKm: number) {
   const months = intervalKm >= 20000 ? 18 : intervalKm >= 15000 ? 12 : 6;
   const d = new Date(`${from}T00:00:00`);
   d.setMonth(d.getMonth() + months);
-  return d.toISOString().slice(0, 10);
+  return toISODate(d);
 }
 
 /** Keywords shared by marketplace services, owner-typed service names and schedule items. */
