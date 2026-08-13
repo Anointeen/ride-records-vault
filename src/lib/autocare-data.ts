@@ -12,7 +12,7 @@ export type Verification = "verified" | "self";
 export const verificationCopy: Record<Verification, { label: string; help: string }> = {
   verified: {
     label: "Verified",
-    help: "This service was booked and completed through AutoCare.",
+    help: "Confirmed through AutoCare by the workshop that carried out the work.",
   },
   self: {
     label: "Self-reported",

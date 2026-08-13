@@ -143,7 +143,8 @@ function PassportPage() {
         <Panel title={`Verified by provider (${verified.length})`}>
           {verified.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              No verified records yet. Book through AutoCare to earn verified history.
+              No verified records. Verification requires confirmation by the workshop that did the
+              work, which AutoCare doesn't support yet.
             </p>
           ) : (
             <ul className="divide-y divide-border">

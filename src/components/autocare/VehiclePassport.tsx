@@ -17,8 +17,8 @@ import { formatDate, km, naira, orDash, todayISO, vehicleLabel } from "@/lib/aut
 
 /**
  * Digital Vehicle Passport — the complete, verifiable history of one vehicle.
- * Verified records (booked + completed through AutoCare) are separated from
- * self-reported records so a buyer or mechanic can judge trust at a glance.
+ * Workshop-confirmed records are separated from owner-entered ones so a buyer or
+ * mechanic can judge trust at a glance.
  */
 export function VehiclePassport({
   open,
@@ -140,7 +140,8 @@ export function VehiclePassport({
           <Panel title={`🛡️ Verified records (${verified.length})`}>
             {verified.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No verified records yet. Book through AutoCare to earn verified history.
+                No verified records. Verification requires confirmation by the workshop that did the
+                work, which AutoCare doesn't support yet.
               </p>
             ) : (
               <ul className="divide-y divide-border">

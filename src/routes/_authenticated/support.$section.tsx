@@ -51,7 +51,7 @@ export const Route = createFileRoute("/_authenticated/support/$section")({
 const faqs = [
   {
     q: "What makes a service record “Verified”?",
-    a: "Only services booked through the AutoCare marketplace and marked completed by the workshop become Verified. Records you add yourself stay Self-reported — that status can't be changed manually, which is what makes the passport trustworthy to buyers.",
+    a: "A record is Verified only when the workshop that did the work confirms it through AutoCare. Everything you record yourself — including marking your own booking completed — stays Self-reported. Workshop confirmation isn't available yet, so new records are Self-reported for now. You can't set Verified yourself, and that limit is enforced by the database, not just the app, which is what keeps the passport meaningful to a buyer.",
   },
   {
     q: "How is the vehicle health score calculated?",

@@ -188,8 +188,8 @@ export function BookingFlow({
               </div>
             </Panel>
             <p className="text-xs text-muted-foreground">
-              The provider will confirm shortly. When the service is completed, AutoCare automatically
-              adds a 🛡️ Verified record to this vehicle's history and passport.
+              The provider will confirm shortly. Once the work is done, mark the booking completed and
+              it joins this vehicle's history and passport as a 📝 self-reported record.
             </p>
             <DialogFooter>
               <Button onClick={() => onOpenChange(false)}>Done</Button>

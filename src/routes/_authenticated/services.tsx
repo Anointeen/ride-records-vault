@@ -222,7 +222,7 @@ function Services() {
                 title={
                   bookings.length === 0 ? "No bookings yet." : `No ${bookingFilter} bookings.`
                 }
-                body="Book a verified workshop and your service becomes a verified record automatically."
+                body="Book a workshop and the service is added to your vehicle's history when you mark it completed."
                 actionLabel="Find a workshop"
                 onAction={() => startBooking()}
               />
@@ -282,11 +282,12 @@ function Services() {
                             completeBooking(b.id);
                             setBookingFilter("completed");
                             toast.success("Service completed", {
-                              description: "A verified record was added to your vehicle passport.",
+                              description:
+                                "Added to this vehicle's history as a self-reported record.",
                             });
                           }}
                         >
-                          Complete & verify
+                          Mark completed
                         </Button>
                       ) : null}
                       {b.status === "pending" || b.status === "confirmed" ? (

@@ -158,7 +158,7 @@ function Dashboard() {
           params={{ vehicleId: vehicle.id }}
           className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-medium text-primary"
         >
-          <span>Digital Vehicle Passport — verified history, exportable & shareable</span>
+          <span>Digital Vehicle Passport — full service history, exportable & shareable</span>
           <span aria-hidden>→</span>
         </Link>
 
@@ -286,7 +286,7 @@ function Dashboard() {
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <StatTile label="Status" value={statusLabel[health.status]} hint="Based on recorded data" />
-          <StatTile label="Verified records" value={`${records.filter((r) => r.verification === "verified").length}`} hint="Booked via AutoCare" />
+          <StatTile label="Verified records" value={`${records.filter((r) => r.verification === "verified").length}`} hint="Confirmed by a workshop" />
           <StatTile label="Open items" value={`${maintenance.length}`} hint="Scheduled maintenance" />
         </div>
       </div>

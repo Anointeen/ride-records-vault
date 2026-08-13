@@ -90,8 +90,9 @@ export function printPassport({ vehicle, health, verified, selfReported, publicV
   </table>
 
   <footer>
-    Verified records were booked and completed through AutoCare. Self-reported records were entered by the
-    owner. Health scores are estimates based on recorded data, not a professional diagnosis.
+    Verified records were confirmed through AutoCare by the workshop that carried out the work.
+    Self-reported records were entered by the owner. Health scores are estimates based on recorded
+    data, not a professional diagnosis.
   </footer>
   <script>window.onload = () => { window.focus(); window.print(); };</script>
 </body></html>`;

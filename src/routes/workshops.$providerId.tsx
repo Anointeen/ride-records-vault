@@ -206,8 +206,8 @@ function WorkshopDetails() {
               {provider.completedJobs.toLocaleString("en-US")} jobs through the platform and typically
               charges {provider.priceRange}.{" "}
               {provider.verified
-                ? "Work booked here is added to your vehicle passport as a verified record."
-                : "This workshop is still completing AutoCare verification, so records stay self-reported."}
+                ? "This workshop has completed AutoCare's verification checks."
+                : "This workshop is still completing AutoCare's verification checks."}
             </p>
           </Panel>
 

@@ -169,12 +169,6 @@ export function computeHealth(
     );
   }
 
-  if (verified.length === 0) {
-    recommendations.push(
-      "Book your next service through AutoCare to earn a Verified service record.",
-    );
-  }
-
   const clamp = (n: number) => Math.max(20, Math.min(100, Math.round(n)));
   const hasDue = (keyword: string) =>
     due.some((m) => m.type.toLowerCase().includes(keyword)) ? -35 : 0;
@@ -625,8 +619,13 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
       },
 
       /**
-       * Completing a marketplace booking is the only way a Verified record is created.
-       * It also closes the linked maintenance item and rolls the schedule forward.
+       * Marking a booking completed records the work the owner says was done and
+       * rolls the linked maintenance item forward.
+       *
+       * The record is self-reported. Only the owner is involved in this flow, so
+       * it cannot establish verification — RLS also rejects a customer-written
+       * 'verified' row. Verified records require an authorised provider-side
+       * confirmation, which does not exist yet.
        */
       completeBooking: (id) =>
         patch((s) => {
@@ -644,8 +643,8 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
             mileage,
             cost: booking.price,
             workshop: provider?.name,
-            note: booking.notes || "Completed through the AutoCare marketplace",
-            verification: "verified",
+            note: booking.notes || "Booked through AutoCare, completed by the owner",
+            verification: "self",
             bookingId: booking.id,
           };
 
@@ -693,7 +692,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
                 {
                   id: uid("n"),
                   vehicleId: booking.vehicleId,
-                  title: "Verified service record added",
+                  title: "Service record added",
                   body: `${booking.service} at ${provider?.name ?? "AutoCare partner"} is now part of your Digital Vehicle Passport.`,
                   date: todayISO(),
                   tone: "good" as HealthStatus,
