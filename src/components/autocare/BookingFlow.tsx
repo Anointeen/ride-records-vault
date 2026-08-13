@@ -17,6 +17,7 @@ import {
   bookingStatusMeta,
   formatDate,
   formatShortDate,
+  isPastSlot,
   naira,
   serviceCatalog,
   toISODate,
@@ -96,9 +97,13 @@ export function BookingFlow({
     );
   }, [providers, preset?.service]);
 
-  const days = useMemo(() => nextDays(12), []);
-  const dayAvailable = (d: string) => provider && hash(provider.id + d) % 5 !== 0;
-  const slotAvailable = (d: string, t: string) => provider && hash(provider.id + d + t) % 4 !== 0;
+  // Deliberately not memoised: this dialog stays mounted, and a cached day list
+  // would still be offering yesterday's dates in a tab left open overnight.
+  const days = nextDays(12);
+  const dayAvailable = (d: string) =>
+    !!provider && !isPastSlot(d) && hash(provider.id + d) % 5 !== 0;
+  const slotAvailable = (d: string, t: string) =>
+    !!provider && !isPastSlot(d, t) && hash(provider.id + d + t) % 4 !== 0;
 
   const estimate = useMemo(() => {
     if (!provider || !service) return undefined;
@@ -117,16 +122,28 @@ export function BookingFlow({
 
   const submit = () => {
     if (!providerId || !service || !vehicleId || !date || !time) return;
-    const booking = createBooking({
-      vehicleId,
-      providerId,
-      service,
-      date,
-      time,
-      price: estimate,
-      notes: notes.trim() || undefined,
-      maintenanceId: preset?.maintenanceId,
-    });
+    let booking: Booking;
+    try {
+      booking = createBooking({
+        vehicleId,
+        providerId,
+        service,
+        date,
+        time,
+        price: estimate,
+        notes: notes.trim() || undefined,
+        maintenanceId: preset?.maintenanceId,
+      });
+    } catch {
+      // No booking is created — send the user back to pick a live slot.
+      setDate(undefined);
+      setTime(undefined);
+      setStep(3);
+      toast.error("That appointment time has already passed", {
+        description: "Please choose a later date and time.",
+      });
+      return;
+    }
     // Keep the whole app on the vehicle that was just booked, so the booking,
     // activity and (later) verified record are visible where the user expects them.
     if (vehicleId !== selectedVehicleId) selectVehicle(vehicleId);

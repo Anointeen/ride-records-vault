@@ -323,6 +323,26 @@ export const relativeDay = (iso: string, today = todayISO()) => {
 export const daysUntil = (iso: string, today = todayISO()) =>
   Math.round((new Date(`${iso}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86400000);
 
+/**
+ * True when a YYYY-MM-DD date — optionally with an HH:mm slot — is already in
+ * the past on the owner's own calendar.
+ *
+ * Dates are compared as strings and times as minutes-since-midnight, so nothing
+ * round-trips through `Date` parsing or UTC. A slot with no time yet chosen is
+ * only judged on its date.
+ */
+export function isPastSlot(date: string, time?: string, now = new Date()): boolean {
+  if (!date) return false;
+  const today = toISODate(now);
+  if (date < today) return true;
+  if (date > today) return false;
+  if (!time) return false;
+  const [h, m] = time.split(":").map(Number);
+  if (!Number.isFinite(h)) return false;
+  const slotMinutes = h * 60 + (Number.isFinite(m) ? m : 0);
+  return slotMinutes < now.getHours() * 60 + now.getMinutes();
+}
+
 export const vehicleLabel = (v: Vehicle) => `${v.year} ${v.make} ${v.model}`;
 
 /** Selectable fuel types. No default — blank means "not entered yet". */

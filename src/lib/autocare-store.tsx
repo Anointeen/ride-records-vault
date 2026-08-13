@@ -13,6 +13,7 @@ import {
 
   daysUntil,
   formatDate,
+  isPastSlot,
   providers as fallbackProviders,
   toISODate,
   todayISO,
@@ -53,6 +54,9 @@ const uid = (_prefix?: string) =>
     : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}`;
 
 /* ---------------------------------- derived --------------------------------- */
+
+/** Thrown by createBooking/rescheduleBooking when the slot has already passed. */
+export const PAST_SLOT = "PAST_SLOT";
 
 export type MaintenanceBucket = "due" | "soon" | "upcoming";
 
@@ -569,6 +573,10 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         patch((s) => ({ ...s, documents: [...s.documents, { ...d, id: uid("d") }] })),
 
       createBooking: (b) => {
+        // Final guard before the booking enters state and is persisted. The
+        // dialogs disable past slots, but they memoise their day list on mount,
+        // so a tab left open overnight can still offer a slot that has passed.
+        if (isPastSlot(b.date, b.time)) throw new Error(PAST_SLOT);
         const booking: Booking = {
           ...b,
           id: uid("b"),
@@ -608,11 +616,13 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           bookings: s.bookings.map((b) => (b.id === id ? { ...b, status } : b)),
         })),
 
-      rescheduleBooking: (id, date, time) =>
+      rescheduleBooking: (id, date, time) => {
+        if (isPastSlot(date, time)) throw new Error(PAST_SLOT);
         patch((s) => ({
           ...s,
           bookings: s.bookings.map((b) => (b.id === id ? { ...b, date, time } : b)),
-        })),
+        }));
+      },
 
       /**
        * Completing a marketplace booking is the only way a Verified record is created.

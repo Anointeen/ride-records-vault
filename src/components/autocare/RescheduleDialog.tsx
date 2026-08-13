@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import { useAutoCare } from "@/lib/autocare-store";
 import {
   formatDate,
   formatShortDate,
+  isPastSlot,
   toISODate,
   todayISO,
   type Booking,
@@ -54,11 +55,15 @@ export function RescheduleDialog({
     setTime(undefined);
   }, [booking?.id]);
 
-  const days = useMemo(() => nextDays(12), []);
+  // Deliberately not memoised: this dialog stays mounted, and a cached day list
+  // would still be offering yesterday's dates in a tab left open overnight.
+  const days = nextDays(12);
   const provider = providers.find((p) => p.id === booking?.providerId);
 
-  const dayAvailable = (d: string) => !!provider && hash(provider.id + d) % 5 !== 0;
-  const slotAvailable = (d: string, t: string) => !!provider && hash(provider.id + d + t) % 4 !== 0;
+  const dayAvailable = (d: string) =>
+    !!provider && !isPastSlot(d) && hash(provider.id + d) % 5 !== 0;
+  const slotAvailable = (d: string, t: string) =>
+    !!provider && !isPastSlot(d, t) && hash(provider.id + d + t) % 4 !== 0;
 
   return (
     <Dialog open={!!booking} onOpenChange={onOpenChange}>
@@ -134,7 +139,17 @@ export function RescheduleDialog({
             disabled={!date || !time}
             onClick={() => {
               if (!booking || !date || !time) return;
-              rescheduleBooking(booking.id, date, time);
+              try {
+                rescheduleBooking(booking.id, date, time);
+              } catch {
+                // The booking keeps its original slot.
+                setDate(undefined);
+                setTime(undefined);
+                toast.error("That appointment time has already passed", {
+                  description: "Please choose a later date and time.",
+                });
+                return;
+              }
               onOpenChange(false);
               toast.success("Booking rescheduled", {
                 description: `${formatDate(date)} at ${time}`,
