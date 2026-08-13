@@ -367,6 +367,11 @@ interface TableSpec<T extends { id: string }> {
   table: string;
   items: (s: AutoCareState) => T[];
   to: (item: T, userId: string) => Row;
+  /**
+   * Rows that may only ever be INSERTed. They are written with
+   * `ON CONFLICT DO NOTHING` so a resend can never become an UPDATE.
+   */
+  writeOnce?: (item: T) => boolean;
 }
 
 /** Write order matters: parents first, and bookings before verified records. */
@@ -382,6 +387,20 @@ const SPECS = [
     table: "service_records",
     items: (s) => s.records,
     to: recordTo,
+    /**
+     * A verified record is write-once. RLS only permits UPDATE on rows that are
+     * still self-reported (`USING verification_status = 'self_reported'`), so an
+     * upsert that resolves to UPDATE on an already-verified row is rejected.
+     *
+     * That is reachable: when a sync fails partway, the persisted base is not
+     * advanced, so a verified record that reached the database still looks
+     * unsent on the next pass and gets resent. Merging it would be denied and
+     * every later sync would fail with it — a permanent save deadlock. Writing
+     * it as insert-or-ignore keeps new records inserting normally while making
+     * a resend a harmless no-op. Nothing mutates a verified record after
+     * completeBooking creates it, so no legitimate write is lost.
+     */
+    writeOnce: (r) => r.verification === "verified",
   } as TableSpec<ServiceRecord>,
   { table: "fuel_records", items: (s) => s.fuel, to: fuelTo } as TableSpec<FuelLog>,
   { table: "expense_records", items: (s) => s.expenses, to: expenseTo } as TableSpec<Expense>,
@@ -414,7 +433,7 @@ export async function syncGarage(
   next: AutoCareState,
 ): Promise<void> {
   const deletions: { table: string; ids: string[] }[] = [];
-  const writes: { table: string; rows: Row[] }[] = [];
+  const writes: { table: string; rows: Row[]; insertOnly?: boolean }[] = [];
 
   for (const spec of SPECS) {
     const before = new Map(
@@ -426,10 +445,25 @@ export async function syncGarage(
     const after = spec.items(next) as { id: string }[];
     const afterIds = new Set(after.map((i) => i.id));
 
-    const rows = after
-      .filter((i) => before.get(i.id) !== key(spec.to(i as never, userId)))
-      .map((i) => spec.to(i as never, userId));
-    if (rows.length) writes.push({ table: spec.table, rows });
+    const changed = after.filter((i) => before.get(i.id) !== key(spec.to(i as never, userId)));
+
+    // Write-once rows go out in their own insert-or-ignore batch; everything
+    // else keeps the existing merge behaviour.
+    const { writeOnce } = spec;
+    const mergeable = writeOnce ? changed.filter((i) => !writeOnce(i as never)) : changed;
+    const insertOnly = writeOnce ? changed.filter((i) => writeOnce(i as never)) : [];
+
+    if (mergeable.length)
+      writes.push({
+        table: spec.table,
+        rows: mergeable.map((i) => spec.to(i as never, userId)),
+      });
+    if (insertOnly.length)
+      writes.push({
+        table: spec.table,
+        rows: insertOnly.map((i) => spec.to(i as never, userId)),
+        insertOnly: true,
+      });
 
     const removed = [...before.keys()].filter((id) => !afterIds.has(id));
     if (removed.length) deletions.push({ table: spec.table, ids: removed });
@@ -456,7 +490,12 @@ export async function syncGarage(
   for (const write of writes) {
     const { error } = await supabase
       .from(write.table as never)
-      .upsert(write.rows as never, { onConflict: "id" });
+      .upsert(write.rows as never, {
+        onConflict: "id",
+        // ON CONFLICT DO NOTHING for write-once rows: an already-stored row is
+        // left untouched instead of triggering an UPDATE that RLS would reject.
+        ...(write.insertOnly ? { ignoreDuplicates: true } : {}),
+      });
     if (error) throw error;
   }
 
