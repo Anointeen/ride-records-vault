@@ -17,7 +17,8 @@ import { BookingFlow, type BookingFlowPreset } from "@/components/autocare/Booki
 import { AddExpenseDialog, AddFuelDialog, AddRecordDialog, AddVehicleDialog } from "@/components/autocare/QuickForms";
 import { Button } from "@/components/ui/button";
 import { useAutoCare, bucketOf } from "@/lib/autocare-store";
-import { formatDate, km, naira, relativeDay, statusLabel, user, vehicleLabel } from "@/lib/autocare-data";
+import { greetingName, useAuth } from "@/lib/auth";
+import { formatDate, km, naira, relativeDay, statusLabel, vehicleLabel } from "@/lib/autocare-data";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -40,6 +41,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 function Dashboard() {
   const { hydrated, loadError, retryLoad, vehicle, health, maintenance, records, activity } = useAutoCare();
+  const { profile, user: authUser } = useAuth();
+  const greeting = greetingName(profile, authUser);
   const [preset, setPreset] = useState<BookingFlowPreset | undefined>();
   const [booking, setBooking] = useState(false);
   const [scoreOpen, setScoreOpen] = useState(false);
@@ -74,7 +77,7 @@ function Dashboard() {
 
   if (!vehicle || !health) {
     return (
-      <AppShell title={`Hi, ${user.name.split(" ")[0]}`} subtitle="Add a vehicle to get started">
+      <AppShell title={`Hi, ${greeting}`} subtitle="Add a vehicle to get started">
         <EmptyState
           icon={<Car className="mx-auto size-6" />}
           title="Your garage is empty."
@@ -109,7 +112,7 @@ function Dashboard() {
   ];
 
   return (
-    <AppShell title={`Hi, ${user.name.split(" ")[0]}`} subtitle={`${vehicleLabel(vehicle)} · ${vehicle.plate}`}>
+    <AppShell title={`Hi, ${greeting}`} subtitle={`${vehicleLabel(vehicle)} · ${vehicle.plate}`}>
       <div className="space-y-4">
         <VehicleSelector />
 

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { user } from "@/lib/autocare-data";
 
 /**
- * Local-only account settings. Persisted to localStorage so the Account and
- * Help & Support screens behave like real forms until Cloud accounts are on.
+ * Device-local account preferences, persisted to localStorage and keyed by user
+ * id. Identity fields start empty here — the signed-in user's real name, email
+ * and phone come from their Supabase profile, and this store only holds a local
+ * override once they edit one.
  */
 export interface AccountSettings {
   fullName: string;
@@ -32,21 +33,26 @@ export interface AccountSettings {
 }
 
 export const defaultSettings: AccountSettings = {
-  fullName: user.name,
-  email: user.email,
-  phone: "+234 803 000 0000",
+  fullName: "",
+  email: "",
+  phone: "",
   language: "en-NG",
-  currency: user.currency,
-  city: "Lagos",
-  state: "Lagos",
-  country: "Nigeria",
+  currency: "NGN",
+  city: "",
+  state: "",
+  country: "",
   plan: "free",
   notifications: { maintenance: true, bookings: true, documents: true, news: false },
   privacy: { shareHistory: true, analytics: true, marketing: false },
   security: { twoFactor: false },
 };
 
-const KEY = "autocare.settings.v1";
+/**
+ * Namespaced per user. A single shared key would show whoever signs in next on
+ * this device the previous account's name, email and phone.
+ */
+const keyFor = (userId: string | null | undefined) =>
+  userId ? `autocare.settings.v1:${userId}` : null;
 
 export const languages = [
   { value: "en-NG", label: "English (Nigeria)" },
@@ -63,13 +69,22 @@ export const currencies = [
   { value: "EUR", label: "EUR — Euro (€)" },
 ];
 
-export function useAccountSettings() {
+export function useAccountSettings(userId: string | null | undefined) {
   const [settings, setSettings] = useState<AccountSettings>(defaultSettings);
   const [loaded, setLoaded] = useState(false);
 
+  // Re-reads whenever the signed-in user changes, so switching accounts never
+  // leaves the previous user's preferences on screen.
   useEffect(() => {
+    const key = keyFor(userId);
+    setSettings(defaultSettings);
+    setLoaded(false);
+    if (!key) {
+      setLoaded(true);
+      return;
+    }
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<AccountSettings>;
         setSettings({
@@ -84,16 +99,21 @@ export function useAccountSettings() {
       /* ignore corrupt storage */
     }
     setLoaded(true);
-  }, []);
+  }, [userId]);
 
-  const save = useCallback((next: AccountSettings) => {
-    setSettings(next);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {
-      /* storage unavailable */
-    }
-  }, []);
+  const save = useCallback(
+    (next: AccountSettings) => {
+      setSettings(next);
+      const key = keyFor(userId);
+      if (!key) return;
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {
+        /* storage unavailable */
+      }
+    },
+    [userId],
+  );
 
   return { settings, save, loaded };
 }

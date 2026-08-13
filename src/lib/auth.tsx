@@ -151,11 +151,35 @@ export function useAuth() {
   return ctx;
 }
 
-export function displayName(profile: Profile | null, user: User | null): string {
-  const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim();
-  if (name) return name;
+/** The name saved on the profile row, or "" when the user hasn't set one. */
+export function profileName(profile: Profile | null): string {
+  return [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim();
+}
+
+/** The name a social provider supplied at sign-up, or "". */
+function metadataName(user: User | null): string {
   const meta = user?.user_metadata as { full_name?: string; name?: string } | undefined;
-  return meta?.full_name || meta?.name || user?.email?.split("@")[0] || "AutoCare driver";
+  return (meta?.full_name || meta?.name || "").trim();
+}
+
+const emailName = (user: User | null): string => user?.email?.split("@")[0]?.trim() ?? "";
+
+export function displayName(profile: Profile | null, user: User | null): string {
+  return profileName(profile) || metadataName(user) || emailName(user) || "AutoCare driver";
+}
+
+/**
+ * First name for greetings. Resolved from the signed-in user only, so a greeting
+ * never shows a name belonging to anyone else, and reads naturally when the
+ * account has no name on it yet.
+ */
+export function greetingName(profile: Profile | null, user: User | null): string {
+  return (
+    profile?.first_name?.trim() ||
+    metadataName(user).split(" ")[0] ||
+    emailName(user) ||
+    "there"
+  );
 }
 
 export function initialsOf(name: string): string {

@@ -20,6 +20,7 @@ import {
   type AccountSettings,
 } from "@/lib/account-settings";
 import { useAutoCare } from "@/lib/autocare-store";
+import { profileName, useAuth } from "@/lib/auth";
 
 const sections = {
   personal: { title: "Personal information", blurb: "Your name and contact details." },
@@ -144,15 +145,29 @@ function AccountSection() {
   const { section } = Route.useParams();
   const navigate = useNavigate();
   const meta = sections[section as SectionKey];
-  const { settings, save, loaded } = useAccountSettings();
+  const { profile, user: authUser } = useAuth();
+  const { settings, save, loaded } = useAccountSettings(authUser?.id);
   const { vehicles } = useAutoCare();
-  const [draft, setDraft] = useState<AccountSettings>(settings);
+
+  // The signed-in user's Supabase profile is the source of identity; the local
+  // store only supplies a value once they have edited one here.
+  const current = useMemo<AccountSettings>(
+    () => ({
+      ...settings,
+      fullName: settings.fullName || profileName(profile),
+      email: settings.email || profile?.email || authUser?.email || "",
+      phone: settings.phone || profile?.phone || "",
+    }),
+    [settings, profile, authUser],
+  );
+
+  const [draft, setDraft] = useState<AccountSettings>(current);
 
   useEffect(() => {
-    setDraft(settings);
-  }, [settings]);
+    setDraft(current);
+  }, [current]);
 
-  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(settings), [draft, settings]);
+  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(current), [draft, current]);
 
   if (!meta) {
     return (
@@ -250,7 +265,7 @@ function AccountSection() {
                   </button>
                 </form>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
             </>
           )}
 
@@ -297,7 +312,7 @@ function AccountSection() {
                   />
                 </ul>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
             </>
           )}
 
@@ -335,7 +350,7 @@ function AccountSection() {
                   />
                 </ul>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
             </>
           )}
 
@@ -367,7 +382,7 @@ function AccountSection() {
                   ))}
                 </RadioGroup>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
             </>
           )}
 
@@ -401,7 +416,7 @@ function AccountSection() {
                   </button>
                 </form>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
             </>
           )}
 
@@ -435,7 +450,7 @@ function AccountSection() {
                   Share links never include your contact details, documents or expenses.
                 </p>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
             </>
           )}
 
@@ -470,7 +485,7 @@ function AccountSection() {
                   ))}
                 </div>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(current)} />
             </>
           )}
 
