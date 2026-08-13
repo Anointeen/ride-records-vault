@@ -44,6 +44,12 @@ export const toISODate = (d: Date): string => {
 /** Today, as the owner's calendar sees it. */
 export const todayISO = (): string => toISODate(new Date());
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** True when a value can be stored in one of the database's `uuid` columns. */
+export const isUuid = (value: string | null | undefined): boolean =>
+  typeof value === "string" && UUID_PATTERN.test(value);
+
 export interface Vehicle {
   id: string;
   nickname: string;
@@ -186,9 +192,20 @@ export const serviceCatalog = [
   "Car detailing",
 ];
 
+/**
+ * Offline mirror of the seeded `service_providers` directory, used only when the
+ * live query fails. Each `id` is the real primary key of the corresponding
+ * seeded row, so a booking made against this list still references an existing
+ * provider — placeholder ids would be rejected by the `uuid` column and would
+ * fail the whole sync batch. Field values mirror the seed (addresses include the
+ * city, matching how `providerFrom` joins address and city) so the UI shows the
+ * same details whether it is reading the database or this fallback.
+ *
+ * Keep in step with supabase/migrations/20260803065622_*.sql.
+ */
 export const providers: Provider[] = [
   {
-    id: "p1",
+    id: "11111111-1111-4111-8111-000000000001",
     name: "Prime Auto Garage",
     category: "Mechanic",
     rating: 4.8,
@@ -199,12 +216,12 @@ export const providers: Provider[] = [
     services: ["General maintenance", "Oil change", "Brake inspection", "Brake repair"],
     priceRange: "₦20,000 – ₦180,000",
     hours: "Mon–Sat · 8:00 – 18:00",
-    address: "14 Admiralty Way, Lekki Phase 1",
+    address: "14 Admiralty Way, Lekki Phase 1, Lagos",
     phone: "+234 803 221 4410",
     slots: ["08:30", "10:00", "11:30", "14:00", "16:00"],
   },
   {
-    id: "p2",
+    id: "11111111-1111-4111-8111-000000000002",
     name: "VoltFix Auto Electricals",
     category: "Auto Electrician",
     rating: 4.6,
@@ -215,12 +232,12 @@ export const providers: Provider[] = [
     services: ["Auto electrical", "Battery service", "General maintenance"],
     priceRange: "₦12,000 – ₦95,000",
     hours: "Mon–Sat · 9:00 – 19:00",
-    address: "7 Freedom Way, Lekki",
+    address: "7 Freedom Way, Lekki, Lagos",
     phone: "+234 806 553 9021",
     slots: ["09:00", "12:00", "15:00", "17:30"],
   },
   {
-    id: "p3",
+    id: "11111111-1111-4111-8111-000000000003",
     name: "ChillPoint AC Care",
     category: "AC Repair",
     rating: 4.4,
@@ -231,12 +248,12 @@ export const providers: Provider[] = [
     services: ["AC repair", "General maintenance"],
     priceRange: "₦15,000 – ₦120,000",
     hours: "Daily · 8:30 – 20:00",
-    address: "22 Ozumba Mbadiwe, Victoria Island",
+    address: "22 Ozumba Mbadiwe, Victoria Island, Lagos",
     phone: "+234 809 440 1187",
     slots: ["08:30", "11:00", "13:30", "18:00"],
   },
   {
-    id: "p4",
+    id: "11111111-1111-4111-8111-000000000004",
     name: "TrackGrip Tyre Centre",
     category: "Tyre Service",
     rating: 4.7,
@@ -247,12 +264,12 @@ export const providers: Provider[] = [
     services: ["Tyre service", "Brake inspection", "General maintenance"],
     priceRange: "₦8,000 – ₦250,000",
     hours: "Mon–Sun · 8:00 – 19:00",
-    address: "Km 12 Lekki-Epe Expressway",
+    address: "Km 12 Lekki-Epe Expressway, Lagos",
     phone: "+234 701 998 3320",
     slots: ["08:00", "09:30", "11:00", "13:00", "15:30"],
   },
   {
-    id: "p5",
+    id: "11111111-1111-4111-8111-000000000005",
     name: "Lustre Detailing Studio",
     category: "Detailing",
     rating: 4.9,
@@ -263,12 +280,12 @@ export const providers: Provider[] = [
     services: ["Car detailing"],
     priceRange: "₦25,000 – ₦400,000",
     hours: "Mon–Sat · 9:00 – 18:00",
-    address: "3 Elf Bus Stop, Lekki",
+    address: "3 Elf Bus Stop, Lekki, Lagos",
     phone: "+234 802 771 6654",
     slots: ["09:00", "12:30", "16:00"],
   },
   {
-    id: "p6",
+    id: "11111111-1111-4111-8111-000000000006",
     name: "RapidTow 24/7",
     category: "Towing",
     rating: 4.3,
@@ -276,12 +293,12 @@ export const providers: Provider[] = [
     completedJobs: 290,
     distanceKm: 8.8,
     verified: false,
-    services: ["General maintenance", "Battery service"],
+    services: ["General maintenance"],
     priceRange: "₦18,000 – ₦90,000",
-    hours: "24 hours",
-    address: "Ajah roundabout, Lagos",
-    phone: "+234 705 118 7742",
-    slots: ["07:00", "10:00", "13:00", "19:00", "22:00"],
+    hours: "24 hours · Daily",
+    address: "18 Ikorodu Road, Maryland, Lagos",
+    phone: "+234 705 220 7788",
+    slots: ["00:00", "06:00", "12:00", "18:00"],
   },
 ];
 

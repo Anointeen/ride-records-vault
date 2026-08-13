@@ -7,6 +7,7 @@
  * signed-in owner, so data is isolated per user and persists across devices.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { isUuid } from "@/lib/autocare-data";
 import type {
   ActivityEntry,
   AppNotification,
@@ -153,11 +154,24 @@ const bookingFrom = (r: Row): Booking => ({
   createdAt: str(r['created_at']).slice(0, 10),
 });
 
+/**
+ * `bookings.provider_id` is a `uuid` column, so a non-UUID value makes Postgres
+ * reject the row and fail the entire write batch with it. Every provider id the
+ * app can offer is a real primary key, so this should never fire — it is here so
+ * a stray value degrades to an unlinked booking rather than blocking the sync.
+ */
+const providerRef = (providerId: string | undefined): string | null => {
+  if (!providerId) return null;
+  if (isUuid(providerId)) return providerId;
+  console.warn("[AutoCare] dropping non-UUID provider id from booking:", providerId);
+  return null;
+};
+
 const bookingTo = (b: Booking, userId: string): Row => ({
   id: b.id,
   user_id: userId,
   vehicle_id: b.vehicleId,
-  provider_id: b.providerId || null,
+  provider_id: providerRef(b.providerId),
   reference: b.ref,
   service_type: b.service,
   booking_date: b.date,
