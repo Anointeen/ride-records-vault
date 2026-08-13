@@ -20,16 +20,6 @@ export const verificationCopy: Record<Verification, { label: string; help: strin
   },
 };
 
-export const user = {
-  name: "Daniel Okoro",
-  email: "daniel.okoro@example.com",
-  phone: "+234 802 114 8890",
-  location: "Lekki, Lagos",
-  currency: "NGN",
-  plan: "AutoCare Free",
-  memberSince: "March 2024",
-};
-
 /**
  * Every date in AutoCare is a plain YYYY-MM-DD on the owner's own calendar.
  * These helpers read local date parts on purpose: `toISOString().slice(0, 10)`
