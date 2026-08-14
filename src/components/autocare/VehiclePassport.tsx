@@ -27,8 +27,18 @@ export function VehiclePassport({
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
-  const { vehicle, health, records, maintenance, fuel, expenses, documents, state, createShareLink, revokeShareLink } =
-    useAutoCare();
+  const {
+    vehicle,
+    health,
+    records,
+    maintenance,
+    fuel,
+    expenses,
+    documents,
+    state,
+    createShareLink,
+    revokeShareLink,
+  } = useAutoCare();
   const [busy, setBusy] = useState(false);
 
   if (!vehicle || !health) return null;
@@ -39,7 +49,9 @@ export function VehiclePassport({
   const upcoming = maintenance.filter((m) => bucketOf(m, vehicle.mileage) !== "due");
   const token = state.shares[vehicle.id];
   const shareUrl =
-    token && typeof window !== "undefined" ? `${window.location.origin}/passport/${token}` : undefined;
+    token && typeof window !== "undefined"
+      ? `${window.location.origin}/passport/${token}`
+      : undefined;
 
   const download = () => {
     setBusy(true);
@@ -58,23 +70,32 @@ export function VehiclePassport({
         "",
         "VERIFIED SERVICE RECORDS",
         ...(verified.length
-          ? verified.map((r) => `  [Verified] ${formatDate(r.date)} · ${r.type} · ${km(r.mileage)} · ${r.workshop ?? "—"}`)
+          ? verified.map(
+              (r) =>
+                `  [Verified] ${formatDate(r.date)} · ${r.type} · ${km(r.mileage)} · ${r.workshop ?? "—"}`,
+            )
           : ["  None"]),
         "",
         "SELF-REPORTED SERVICE RECORDS",
         ...(selfReported.length
-          ? selfReported.map((r) => `  [Self-reported] ${formatDate(r.date)} · ${r.type} · ${km(r.mileage)}`)
+          ? selfReported.map(
+              (r) => `  [Self-reported] ${formatDate(r.date)} · ${r.type} · ${km(r.mileage)}`,
+            )
           : ["  None"]),
         "",
         "MAINTENANCE",
         ...overdue.map((m) => `  [Overdue] ${m.type} · due ${formatDate(m.dueDate)}`),
-        ...upcoming.map((m) => `  [Upcoming] ${m.type} · due ${formatDate(m.dueDate)} at ${km(m.dueMileage)}`),
+        ...upcoming.map(
+          (m) => `  [Upcoming] ${m.type} · due ${formatDate(m.dueDate)} at ${km(m.dueMileage)}`,
+        ),
         "",
         `Fuel entries: ${fuel.length}`,
         `Recorded spend: ${naira(expenses.reduce((s, e) => s + e.amount, 0))}`,
         "",
         "DOCUMENTS",
-        ...documents.map((d) => `  ${d.name} · expires ${formatDate(d.expires)} (${documentStatus(d.expires)})`),
+        ...documents.map(
+          (d) => `  ${d.name} · expires ${formatDate(d.expires)} (${documentStatus(d.expires)})`,
+        ),
         "",
         "Health scores are estimates based on recorded data, not a professional diagnosis.",
       ].join("\n");
@@ -146,7 +167,10 @@ export function VehiclePassport({
             ) : (
               <ul className="divide-y divide-border">
                 {verified.map((r) => (
-                  <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <li
+                    key={r.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
                     <div className="min-w-0">
                       <p className="truncate text-sm">{r.type}</p>
                       <p className="truncate text-xs text-muted-foreground">
@@ -166,7 +190,10 @@ export function VehiclePassport({
             ) : (
               <ul className="divide-y divide-border">
                 {selfReported.map((r) => (
-                  <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <li
+                    key={r.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
                     <div className="min-w-0">
                       <p className="truncate text-sm">{r.type}</p>
                       <p className="truncate text-xs text-muted-foreground">
@@ -183,13 +210,19 @@ export function VehiclePassport({
           <Panel title="Maintenance & documents">
             <ul className="space-y-1.5 text-xs text-muted-foreground">
               {overdue.map((m) => (
-                <li key={m.id}>Overdue · {m.type} · {formatDate(m.dueDate)}</li>
+                <li key={m.id}>
+                  Overdue · {m.type} · {formatDate(m.dueDate)}
+                </li>
               ))}
               {upcoming.map((m) => (
-                <li key={m.id}>Upcoming · {m.type} · {formatDate(m.dueDate)} at {km(m.dueMileage)}</li>
+                <li key={m.id}>
+                  Upcoming · {m.type} · {formatDate(m.dueDate)} at {km(m.dueMileage)}
+                </li>
               ))}
               {documents.map((d) => (
-                <li key={d.id}>Document · {d.name} · expires {formatDate(d.expires)}</li>
+                <li key={d.id}>
+                  Document · {d.name} · expires {formatDate(d.expires)}
+                </li>
               ))}
             </ul>
           </Panel>
@@ -197,7 +230,9 @@ export function VehiclePassport({
           <Panel title="Share">
             {shareUrl ? (
               <div className="space-y-2">
-                <p className="break-all rounded-xl border border-border bg-surface p-3 text-xs">{shareUrl}</p>
+                <p className="break-all rounded-xl border border-border bg-surface p-3 text-xs">
+                  {shareUrl}
+                </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
                     size="sm"
@@ -221,12 +256,19 @@ export function VehiclePassport({
                   </Button>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  Read-only. Recipients see vehicle, health and service history with verification status — never your
-                  contact details, documents or expenses.
+                  Read-only. Recipients see vehicle, health and service history with verification
+                  status — never your contact details, documents or expenses.
                 </p>
               </div>
             ) : (
-              <Button size="sm" variant="secondary" onClick={() => { createShareLink(vehicle.id); toast.success("Share link generated"); }}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  createShareLink(vehicle.id);
+                  toast.success("Share link generated");
+                }}
+              >
                 <Link2 /> Generate shareable link
               </Button>
             )}
@@ -252,7 +294,6 @@ export function VehiclePassport({
             </Button>
           </div>
         </DialogFooter>
-
       </DialogContent>
     </Dialog>
   );

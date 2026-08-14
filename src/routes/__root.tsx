@@ -17,8 +17,6 @@ import { AutoCareProvider } from "@/lib/autocare-store";
 import { AuthProvider } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 
-
-
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -87,20 +85,34 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "AutoCare — Vehicle Health & Maintenance Dashboard" },
       {
         name: "description",
-        content: "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
+        content:
+          "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
       },
       { name: "theme-color", content: "#101720" },
       { property: "og:title", content: "AutoCare — Vehicle Health & Maintenance Dashboard" },
       {
         property: "og:description",
-        content: "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
+        content:
+          "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "AutoCare — Vehicle Health & Maintenance Dashboard" },
-      { name: "twitter:description", content: "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/4353141a-293e-4d25-9d98-84df31b5373f/id-preview-1be21f11--d3747606-9164-47e9-8a7a-c590bb45d3bc.lovable.app-1785165044186.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/4353141a-293e-4d25-9d98-84df31b5373f/id-preview-1be21f11--d3747606-9164-47e9-8a7a-c590bb45d3bc.lovable.app-1785165044186.png" },
+      {
+        name: "twitter:description",
+        content:
+          "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/4353141a-293e-4d25-9d98-84df31b5373f/id-preview-1be21f11--d3747606-9164-47e9-8a7a-c590bb45d3bc.lovable.app-1785165044186.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/4353141a-293e-4d25-9d98-84df31b5373f/id-preview-1be21f11--d3747606-9164-47e9-8a7a-c590bb45d3bc.lovable.app-1785165044186.png",
+      },
     ],
     links: [
       {
@@ -123,7 +135,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
-
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
@@ -169,4 +180,3 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
-

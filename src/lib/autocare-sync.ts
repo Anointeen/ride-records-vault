@@ -57,19 +57,19 @@ const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : fallback
 /* ------------------------------- row mappers ------------------------------ */
 
 const vehicleFrom = (r: Row): Vehicle => ({
-  id: str(r['id']),
-  nickname: str(r['nickname']),
-  make: str(r['make']),
-  model: str(r['model']),
-  year: num(r['year'], 2020),
-  trim: str(r['trim']),
-  transmission: str(r['transmission']),
-  fuelType: str(r['fuel_type']),
-  mileage: num(r['current_mileage']),
-  plate: str(r['registration_number']),
-  vin: str(r['vin']),
-  photo: str(r['image_url']),
-  ownedSince: str(r['owned_since']),
+  id: str(r["id"]),
+  nickname: str(r["nickname"]),
+  make: str(r["make"]),
+  model: str(r["model"]),
+  year: num(r["year"], 2020),
+  trim: str(r["trim"]),
+  transmission: str(r["transmission"]),
+  fuelType: str(r["fuel_type"]),
+  mileage: num(r["current_mileage"]),
+  plate: str(r["registration_number"]),
+  vin: str(r["vin"]),
+  photo: str(r["image_url"]),
+  ownedSince: str(r["owned_since"]),
 });
 
 const vehicleTo = (v: Vehicle, userId: string): Row => ({
@@ -90,13 +90,13 @@ const vehicleTo = (v: Vehicle, userId: string): Row => ({
 });
 
 const maintenanceFrom = (r: Row): MaintenanceItem => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  type: str(r['title']),
-  dueDate: str(r['due_date']),
-  dueMileage: num(r['due_mileage']),
-  note: str(r['description']),
-  intervalKm: num(r['interval_km'], 10000),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  type: str(r["title"]),
+  dueDate: str(r["due_date"]),
+  dueMileage: num(r["due_mileage"]),
+  note: str(r["description"]),
+  intervalKm: num(r["interval_km"], 10000),
 });
 
 const maintenanceTo = (m: MaintenanceItem, userId: string): Row => ({
@@ -113,16 +113,16 @@ const maintenanceTo = (m: MaintenanceItem, userId: string): Row => ({
 });
 
 const recordFrom = (r: Row): ServiceRecord => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  type: str(r['service_type']),
-  date: str(r['service_date']),
-  mileage: num(r['mileage']),
-  ...(r['cost'] === null || r['cost'] === undefined ? {} : { cost: num(r['cost']) }),
-  ...(r['workshop'] ? { workshop: str(r['workshop']) } : {}),
-  note: str(r['description']),
-  verification: r['verification_status'] === "verified" ? "verified" : "self",
-  ...(r['booking_id'] ? { bookingId: str(r['booking_id']) } : {}),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  type: str(r["service_type"]),
+  date: str(r["service_date"]),
+  mileage: num(r["mileage"]),
+  ...(r["cost"] === null || r["cost"] === undefined ? {} : { cost: num(r["cost"]) }),
+  ...(r["workshop"] ? { workshop: str(r["workshop"]) } : {}),
+  note: str(r["description"]),
+  verification: r["verification_status"] === "verified" ? "verified" : "self",
+  ...(r["booking_id"] ? { bookingId: str(r["booking_id"]) } : {}),
 });
 
 const recordTo = (r: ServiceRecord, userId: string): Row => ({
@@ -140,18 +140,18 @@ const recordTo = (r: ServiceRecord, userId: string): Row => ({
 });
 
 const bookingFrom = (r: Row): Booking => ({
-  id: str(r['id']),
-  ref: str(r['reference']),
-  vehicleId: str(r['vehicle_id']),
-  providerId: str(r['provider_id']),
-  service: str(r['service_type']),
-  date: str(r['booking_date']),
-  time: str(r['booking_time']),
-  ...(r['price'] === null || r['price'] === undefined ? {} : { price: num(r['price']) }),
-  ...(r['notes'] ? { notes: str(r['notes']) } : {}),
-  status: str(r['status'], "pending") as BookingStatus,
-  ...(r['maintenance_id'] ? { maintenanceId: str(r['maintenance_id']) } : {}),
-  createdAt: str(r['created_at']).slice(0, 10),
+  id: str(r["id"]),
+  ref: str(r["reference"]),
+  vehicleId: str(r["vehicle_id"]),
+  providerId: str(r["provider_id"]),
+  service: str(r["service_type"]),
+  date: str(r["booking_date"]),
+  time: str(r["booking_time"]),
+  ...(r["price"] === null || r["price"] === undefined ? {} : { price: num(r["price"]) }),
+  ...(r["notes"] ? { notes: str(r["notes"]) } : {}),
+  status: str(r["status"], "pending") as BookingStatus,
+  ...(r["maintenance_id"] ? { maintenanceId: str(r["maintenance_id"]) } : {}),
+  createdAt: str(r["created_at"]).slice(0, 10),
 });
 
 /**
@@ -183,13 +183,13 @@ const bookingTo = (b: Booking, userId: string): Row => ({
 });
 
 const fuelFrom = (r: Row): FuelLog => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  date: str(r['date']),
-  mileage: num(r['mileage']),
-  litres: num(r['litres']),
-  pricePerLitre: num(r['price_per_litre']),
-  station: str(r['station']),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  date: str(r["date"]),
+  mileage: num(r["mileage"]),
+  litres: num(r["litres"]),
+  pricePerLitre: num(r["price_per_litre"]),
+  station: str(r["station"]),
 });
 
 const fuelTo = (f: FuelLog, userId: string): Row => ({
@@ -205,12 +205,12 @@ const fuelTo = (f: FuelLog, userId: string): Row => ({
 });
 
 const expenseFrom = (r: Row): Expense => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  date: str(r['date']),
-  category: str(r['category']),
-  amount: num(r['amount']),
-  note: str(r['description']),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  date: str(r["date"]),
+  category: str(r["category"]),
+  amount: num(r["amount"]),
+  note: str(r["description"]),
 });
 
 const expenseTo = (e: Expense, userId: string): Row => ({
@@ -224,10 +224,10 @@ const expenseTo = (e: Expense, userId: string): Row => ({
 });
 
 const documentFrom = (r: Row): VehicleDocument => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  name: str(r['title']),
-  expires: str(r['expires_on']),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  name: str(r["title"]),
+  expires: str(r["expires_on"]),
 });
 
 const documentTo = (d: VehicleDocument, userId: string): Row => ({
@@ -240,11 +240,11 @@ const documentTo = (d: VehicleDocument, userId: string): Row => ({
 });
 
 const activityFrom = (r: Row): ActivityEntry => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  label: str(r['label']),
-  detail: str(r['detail']),
-  date: str(r['date']),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  label: str(r["label"]),
+  detail: str(r["detail"]),
+  date: str(r["date"]),
 });
 
 const activityTo = (a: ActivityEntry, userId: string): Row => ({
@@ -257,12 +257,12 @@ const activityTo = (a: ActivityEntry, userId: string): Row => ({
 });
 
 const notificationFrom = (r: Row): AppNotification => ({
-  id: str(r['id']),
-  vehicleId: (r['vehicle_id'] as string | null) ?? null,
-  title: str(r['title']),
-  body: str(r['body']),
-  date: str(r['date']),
-  tone: str(r['tone'], "good") as HealthStatus,
+  id: str(r["id"]),
+  vehicleId: (r["vehicle_id"] as string | null) ?? null,
+  title: str(r["title"]),
+  body: str(r["body"]),
+  date: str(r["date"]),
+  tone: str(r["tone"], "good") as HealthStatus,
 });
 
 const notificationTo = (n: AppNotification, userId: string): Row => ({
@@ -276,24 +276,24 @@ const notificationTo = (n: AppNotification, userId: string): Row => ({
 });
 
 export const providerFrom = (r: Row): Provider => ({
-  id: str(r['id']),
-  name: str(r['name']),
-  category: str(r['category']),
-  rating: num(r['rating']),
-  reviews: num(r['review_count']),
-  completedJobs: num(r['completed_jobs']),
-  distanceKm: num(r['distance_km']),
-  verified: r['verified'] === true,
-  services: Array.isArray(r['services']) ? (r['services'] as string[]) : [],
-  priceRange: str(r['price_range']),
-  hours: str(r['hours']),
-  address: [str(r['address']), str(r['city'])].filter(Boolean).join(", "),
-  phone: str(r['phone']),
-  slots: Array.isArray(r['slots']) ? (r['slots'] as string[]) : [],
-  description: str(r['description']),
-  logoUrl: (r['logo_url'] as string | null) ?? null,
-  latitude: r['latitude'] === null ? null : num(r['latitude']),
-  longitude: r['longitude'] === null ? null : num(r['longitude']),
+  id: str(r["id"]),
+  name: str(r["name"]),
+  category: str(r["category"]),
+  rating: num(r["rating"]),
+  reviews: num(r["review_count"]),
+  completedJobs: num(r["completed_jobs"]),
+  distanceKm: num(r["distance_km"]),
+  verified: r["verified"] === true,
+  services: Array.isArray(r["services"]) ? (r["services"] as string[]) : [],
+  priceRange: str(r["price_range"]),
+  hours: str(r["hours"]),
+  address: [str(r["address"]), str(r["city"])].filter(Boolean).join(", "),
+  phone: str(r["phone"]),
+  slots: Array.isArray(r["slots"]) ? (r["slots"] as string[]) : [],
+  description: str(r["description"]),
+  logoUrl: (r["logo_url"] as string | null) ?? null,
+  latitude: r["latitude"] === null ? null : num(r["latitude"]),
+  longitude: r["longitude"] === null ? null : num(r["longitude"]),
 });
 
 /* --------------------------------- loading -------------------------------- */
@@ -314,10 +314,12 @@ export async function loadProviders(): Promise<Provider[]> {
   return (data ?? []).map((r) => providerFrom(r as unknown as Row));
 }
 
-
 export async function loadGarage(userId: string): Promise<AutoCareState> {
   const table = (name: string) =>
-    supabase.from(name as never).select("*").eq("user_id", userId);
+    supabase
+      .from(name as never)
+      .select("*")
+      .eq("user_id", userId);
 
   const [
     vehicles,
@@ -369,9 +371,7 @@ export async function loadGarage(userId: string): Promise<AutoCareState> {
     documents: rows(documents).map(documentFrom),
     activity: rows(activity).map(activityFrom),
     notifications: rows(notifications).map(notificationFrom),
-    shares: Object.fromEntries(
-      rows(shares).map((r) => [str(r['vehicle_id']), str(r['token'])]),
-    ),
+    shares: Object.fromEntries(rows(shares).map((r) => [str(r["vehicle_id"]), str(r["token"])])),
   };
 }
 
@@ -451,10 +451,7 @@ export async function syncGarage(
 
   for (const spec of SPECS) {
     const before = new Map(
-      (spec.items(prev) as { id: string }[]).map((i) => [
-        i.id,
-        key(spec.to(i as never, userId)),
-      ]),
+      (spec.items(prev) as { id: string }[]).map((i) => [i.id, key(spec.to(i as never, userId))]),
     );
     const after = spec.items(next) as { id: string }[];
     const afterIds = new Set(after.map((i) => i.id));
@@ -502,14 +499,12 @@ export async function syncGarage(
   }
 
   for (const write of writes) {
-    const { error } = await supabase
-      .from(write.table as never)
-      .upsert(write.rows as never, {
-        onConflict: "id",
-        // ON CONFLICT DO NOTHING for write-once rows: an already-stored row is
-        // left untouched instead of triggering an UPDATE that RLS would reject.
-        ...(write.insertOnly ? { ignoreDuplicates: true } : {}),
-      });
+    const { error } = await supabase.from(write.table as never).upsert(write.rows as never, {
+      onConflict: "id",
+      // ON CONFLICT DO NOTHING for write-once rows: an already-stored row is
+      // left untouched instead of triggering an UPDATE that RLS would reject.
+      ...(write.insertOnly ? { ignoreDuplicates: true } : {}),
+    });
     if (error) throw error;
   }
 
@@ -522,4 +517,3 @@ export async function syncGarage(
     if (error) throw error;
   }
 }
-

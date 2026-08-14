@@ -20,7 +20,10 @@ export const Route = createFileRoute("/_authenticated/onboarding")({
         content: "Add your first vehicle to finish setting up your AutoCare garage.",
       },
       { property: "og:title", content: "Welcome to AutoCare — Set Up Your Garage" },
-      { property: "og:description", content: "Add your first vehicle to finish setting up your AutoCare garage." },
+      {
+        property: "og:description",
+        content: "Add your first vehicle to finish setting up your AutoCare garage.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -62,13 +65,14 @@ function Onboarding() {
 
   const saveVehicle = async () => {
     const next: Record<string, string> = {};
-    if (!form.make.trim()) next['make'] = "Please enter the make.";
-    if (!form.model.trim()) next['model'] = "Please enter the model.";
+    if (!form.make.trim()) next["make"] = "Please enter the make.";
+    if (!form.model.trim()) next["model"] = "Please enter the model.";
     const year = Number(form.year);
     if (!year || year < 1950 || year > new Date().getFullYear() + 1)
-      next['year'] = "Please enter a valid year.";
+      next["year"] = "Please enter a valid year.";
     const mileage = Number(form.mileage);
-    if (!Number.isFinite(mileage) || mileage < 0) next['mileage'] = "Please enter the current mileage.";
+    if (!Number.isFinite(mileage) || mileage < 0)
+      next["mileage"] = "Please enter the current mileage.";
     setErrors(next);
     if (Object.keys(next).length) return;
 
@@ -116,7 +120,8 @@ function Onboarding() {
             <div className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
               <p className="text-sm font-medium">Step 1 · Add your first vehicle</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                We use it to build your maintenance schedule, health score and Digital Vehicle Passport.
+                We use it to build your maintenance schedule, health score and Digital Vehicle
+                Passport.
               </p>
               <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row">
                 <Button
@@ -138,7 +143,9 @@ function Onboarding() {
         {step === 2 ? (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Add Your First Vehicle</h1>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                Add Your First Vehicle
+              </h1>
               <p className="mt-2 text-sm text-muted-foreground">Step 2 of 3 · Vehicle details</p>
             </div>
             <div className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
@@ -169,7 +176,11 @@ function Onboarding() {
                 ))}
               </div>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <Button variant="secondary" className="min-h-11 w-full sm:w-auto" onClick={() => setStep(1)}>
+                <Button
+                  variant="secondary"
+                  className="min-h-11 w-full sm:w-auto"
+                  onClick={() => setStep(1)}
+                >
                   Back
                 </Button>
                 <Button className="min-h-11 w-full sm:w-auto" onClick={() => void saveVehicle()}>
@@ -189,10 +200,13 @@ function Onboarding() {
               Your AutoCare garage is ready.
             </h1>
             <p className="text-sm text-muted-foreground">
-              Track maintenance, log fuel and expenses, book verified services and share your Digital
-              Vehicle Passport.
+              Track maintenance, log fuel and expenses, book verified services and share your
+              Digital Vehicle Passport.
             </p>
-            <Button className="min-h-11 w-full" onClick={() => void navigate({ to: "/dashboard", replace: true })}>
+            <Button
+              className="min-h-11 w-full"
+              onClick={() => void navigate({ to: "/dashboard", replace: true })}
+            >
               Go to Dashboard
             </Button>
           </div>

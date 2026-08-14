@@ -11,17 +11,21 @@ import { authErrorMessage, emailPattern, useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/auth/sign-in")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
-    typeof search['redirect'] === "string" ? { redirect: search['redirect'] } : {},
+    typeof search["redirect"] === "string" ? { redirect: search["redirect"] } : {},
 
   head: () => ({
     meta: [
       { title: "Sign In | AutoCare" },
       {
         name: "description",
-        content: "Sign in to AutoCare to manage your vehicles, maintenance schedule and service history.",
+        content:
+          "Sign in to AutoCare to manage your vehicles, maintenance schedule and service history.",
       },
       { property: "og:title", content: "Sign In | AutoCare" },
-      { property: "og:description", content: "Sign in to continue managing your vehicles with AutoCare." },
+      {
+        property: "og:description",
+        content: "Sign in to continue managing your vehicles with AutoCare.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

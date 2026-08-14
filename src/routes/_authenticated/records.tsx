@@ -1,7 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { EmptyState, Panel, PanelSkeleton, StatTile, VerificationBadge } from "@/components/autocare/ui";
+import {
+  EmptyState,
+  Panel,
+  PanelSkeleton,
+  StatTile,
+  VerificationBadge,
+} from "@/components/autocare/ui";
 import { VehicleSelector } from "@/components/autocare/VehicleSelector";
 import { VehiclePassport } from "@/components/autocare/VehiclePassport";
 import { AddExpenseDialog, AddFuelDialog, AddRecordDialog } from "@/components/autocare/QuickForms";
@@ -125,10 +131,18 @@ function Records() {
 
           <TabsContent value="fuel" className="mt-4 space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <StatTile label="Fuel spend" value={naira(totalFuelSpend)} hint={`${fuel.length} fill-ups`} />
+              <StatTile
+                label="Fuel spend"
+                value={naira(totalFuelSpend)}
+                hint={`${fuel.length} fill-ups`}
+              />
               <StatTile
                 label="Avg. litres"
-                value={fuel.length ? `${(fuel.reduce((s, f) => s + f.litres, 0) / fuel.length).toFixed(1)} L` : "—"}
+                value={
+                  fuel.length
+                    ? `${(fuel.reduce((s, f) => s + f.litres, 0) / fuel.length).toFixed(1)} L`
+                    : "—"
+                }
               />
               <StatTile label="Recorded spend" value={naira(totalExpenses)} />
             </div>
@@ -150,14 +164,19 @@ function Records() {
               ) : (
                 <ul className="divide-y divide-border">
                   {fuel.map((f) => (
-                    <li key={f.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    <li
+                      key={f.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0"
+                    >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{f.station}</p>
                         <p className="truncate text-xs text-muted-foreground">
                           {formatDate(f.date)} · {km(f.mileage)} · {f.litres} L @ ₦{f.pricePerLitre}
                         </p>
                       </div>
-                      <span className="shrink-0 text-sm font-medium">{naira(f.litres * f.pricePerLitre)}</span>
+                      <span className="shrink-0 text-sm font-medium">
+                        {naira(f.litres * f.pricePerLitre)}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -207,7 +226,10 @@ function Records() {
               <Panel title="Recent expenses">
                 <ul className="divide-y divide-border">
                   {expenses.map((e) => (
-                    <li key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    <li
+                      key={e.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0"
+                    >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{e.category}</p>
                         <p className="truncate text-xs text-muted-foreground">
@@ -241,8 +263,8 @@ function Records() {
                 ))}
               </dl>
               <p className="mt-3 text-xs text-muted-foreground">
-                Your vehicle's complete digital history, built over time. Verified records carry more trust than
-                self-reported ones when selling or servicing.
+                Your vehicle's complete digital history, built over time. Verified records carry
+                more trust than self-reported ones when selling or servicing.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button asChild className="min-h-11">
@@ -250,11 +272,14 @@ function Records() {
                     Open full Passport page
                   </Link>
                 </Button>
-                <Button variant="secondary" className="min-h-11" onClick={() => setPassportOpen(true)}>
+                <Button
+                  variant="secondary"
+                  className="min-h-11"
+                  onClick={() => setPassportOpen(true)}
+                >
                   Quick view
                 </Button>
               </div>
-
             </Panel>
           </TabsContent>
         </Tabs>

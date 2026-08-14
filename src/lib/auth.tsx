@@ -43,7 +43,11 @@ export function authErrorMessage(message?: string | null): string {
     return "We couldn't sign you in with those details. Please check your email and password.";
   if (m.includes("email not confirmed"))
     return "Please verify your email address before signing in.";
-  if (m.includes("already registered") || m.includes("already been registered") || m.includes("user already exists"))
+  if (
+    m.includes("already registered") ||
+    m.includes("already been registered") ||
+    m.includes("user already exists")
+  )
     return "An account with this email already exists. Please sign in instead.";
   if (m.includes("known to be weak") || m.includes("pwned") || m.includes("easy to guess"))
     return "That password has appeared in a known data breach. Please choose a different, unique password.";
@@ -51,7 +55,7 @@ export function authErrorMessage(message?: string | null): string {
     return "Please choose a password with at least 8 characters.";
   if (m.includes("weak password") || m.includes("password is too weak"))
     return "That password is too weak. Mix upper and lower case letters, numbers and symbols.";
-  if (m.includes("invalid email") || m.includes("email address") && m.includes("invalid"))
+  if (m.includes("invalid email") || (m.includes("email address") && m.includes("invalid")))
     return "Please enter a valid email address.";
   if (m.includes("signups not allowed") || m.includes("signup is disabled"))
     return "New sign-ups are currently disabled. Please contact AutoCare support.";
@@ -61,7 +65,6 @@ export function authErrorMessage(message?: string | null): string {
     return "We couldn't reach AutoCare. Please check your connection and try again.";
   return "Something went wrong. Please try again.";
 }
-
 
 export const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 

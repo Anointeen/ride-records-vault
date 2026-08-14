@@ -40,7 +40,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       stored = null;
     }
-    const initial: Theme = stored === "dark" || stored === "light" || stored === "system" ? stored : "light";
+    const initial: Theme =
+      stored === "dark" || stored === "light" || stored === "system" ? stored : "light";
     setThemeState(initial);
     setResolvedTheme(apply(initial));
   }, []);
@@ -64,7 +65,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>
+      {children}
+    </ThemeContext.Provider>
   );
 }
 

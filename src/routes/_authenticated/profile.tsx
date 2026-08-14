@@ -98,7 +98,6 @@ function Profile() {
         </Panel>
 
         <Panel title="Notification preferences">
-
           <ul className="divide-y divide-border">
             {[
               ["Maintenance reminders", true],
@@ -106,9 +105,15 @@ function Profile() {
               ["Document expiry alerts", true],
               ["Product news", false],
             ].map(([label, on]) => (
-              <li key={label as string} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
+              <li
+                key={label as string}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0"
+              >
                 <span className="truncate text-sm">{label}</span>
-                <Switch defaultChecked={on as boolean} onCheckedChange={() => toast.success("Preference saved")} />
+                <Switch
+                  defaultChecked={on as boolean}
+                  onCheckedChange={() => toast.success("Preference saved")}
+                />
               </li>
             ))}
           </ul>
@@ -148,10 +153,14 @@ function Profile() {
           </ul>
         </Panel>
 
-        <Button variant="secondary" className="w-full" onClick={async () => {
+        <Button
+          variant="secondary"
+          className="w-full"
+          onClick={async () => {
             await signOut();
             void navigate({ to: "/auth/sign-in", replace: true });
-          }}>
+          }}
+        >
           <LogOut /> Sign out
         </Button>
 

@@ -71,7 +71,9 @@ export function RescheduleDialog({
         <DialogHeader>
           <DialogTitle>Reschedule booking</DialogTitle>
           <DialogDescription>
-            {booking ? `${booking.service} · currently ${formatDate(booking.date)} at ${booking.time}` : ""}
+            {booking
+              ? `${booking.service} · currently ${formatDate(booking.date)} at ${booking.time}`
+              : ""}
           </DialogDescription>
         </DialogHeader>
 
@@ -92,11 +94,15 @@ export function RescheduleDialog({
                     className={cn(
                       "min-h-16 w-20 shrink-0 rounded-xl border px-2 py-2 text-center text-xs",
                       !avail && "cursor-not-allowed opacity-40",
-                      d === date ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface",
+                      d === date
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-surface",
                     )}
                   >
                     <span className="block">{formatShortDate(d).split(",")[0]}</span>
-                    <span className="block text-sm font-semibold">{formatShortDate(d).split(", ")[1]}</span>
+                    <span className="block text-sm font-semibold">
+                      {formatShortDate(d).split(", ")[1]}
+                    </span>
                   </button>
                 );
               })}
@@ -117,7 +123,9 @@ export function RescheduleDialog({
                       className={cn(
                         "min-h-11 rounded-xl border text-sm",
                         !avail && "cursor-not-allowed line-through opacity-40",
-                        t === time ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface",
+                        t === time
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border bg-surface",
                       )}
                     >
                       {t}

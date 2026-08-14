@@ -9,7 +9,6 @@ import { formatDate, km, orDash, todayISO, vehicleLabel } from "@/lib/autocare-d
 import { printPassport } from "@/lib/passport-print";
 import { getSharedPassport } from "@/lib/passport-share.functions";
 
-
 export const Route = createFileRoute("/passport/$token")({
   head: () => ({
     meta: [
@@ -60,7 +59,6 @@ function SharedPassport() {
   const records = [...data.records].sort((a, b) => b.date.localeCompare(a.date));
   const verified = records.filter((r) => r.verification === "verified");
   const selfReported = records.filter((r) => r.verification === "self");
-
 
   return (
     <Frame>
@@ -113,7 +111,10 @@ function SharedPassport() {
         ) : (
           <ul className="divide-y divide-border">
             {verified.map((r) => (
-              <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0">
+              <li
+                key={r.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0"
+              >
                 <div className="min-w-0">
                   <p className="truncate text-sm">{r.type}</p>
                   <p className="truncate text-xs text-muted-foreground">
@@ -133,7 +134,10 @@ function SharedPassport() {
         ) : (
           <ul className="divide-y divide-border">
             {selfReported.map((r) => (
-              <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0">
+              <li
+                key={r.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0"
+              >
                 <div className="min-w-0">
                   <p className="truncate text-sm">{r.type}</p>
                   <p className="truncate text-xs text-muted-foreground">
@@ -148,21 +152,23 @@ function SharedPassport() {
       </Panel>
 
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => printPassport({ vehicle, health, verified, selfReported, publicView: true })}>
+        <Button
+          onClick={() =>
+            printPassport({ vehicle, health, verified, selfReported, publicView: true })
+          }
+        >
           <Printer /> Print / Save as PDF
         </Button>
       </div>
 
       <p className="text-xs text-muted-foreground">
-        This shared view never includes the owner's contact details, documents or expenses. Health scores are
-        estimates based on recorded data, not a professional diagnosis.
+        This shared view never includes the owner's contact details, documents or expenses. Health
+        scores are estimates based on recorded data, not a professional diagnosis.
       </p>
     </Frame>
   );
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="mx-auto w-full max-w-2xl space-y-4 px-4 py-8 sm:px-6">{children}</main>
-  );
+  return <main className="mx-auto w-full max-w-2xl space-y-4 px-4 py-8 sm:px-6">{children}</main>;
 }

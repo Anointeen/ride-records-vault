@@ -15,7 +15,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { emailValid } from "@/lib/account-settings";
 
 const sections = {
@@ -76,12 +81,21 @@ const faqs = [
 ];
 
 const guides = [
-  { title: "Getting started", body: "Add your first vehicle, set your mileage and turn on reminders." },
+  {
+    title: "Getting started",
+    body: "Add your first vehicle, set your mileage and turn on reminders.",
+  },
   { title: "Maintenance & reminders", body: "How due, soon and upcoming services are calculated." },
-  { title: "Booking a workshop", body: "Provider, service, vehicle, date, time, review and confirm." },
+  {
+    title: "Booking a workshop",
+    body: "Provider, service, vehicle, date, time, review and confirm.",
+  },
   { title: "Fuel & expenses", body: "Log fills, track efficiency and see cost per kilometre." },
   { title: "Documents", body: "Store insurance and roadworthiness with expiry alerts." },
-  { title: "Digital Vehicle Passport", body: "Export, share and revoke access to your vehicle history." },
+  {
+    title: "Digital Vehicle Passport",
+    body: "Export, share and revoke access to your vehicle history.",
+  },
 ];
 
 const categories = ["Bookings", "Vehicle data", "Billing", "App bug", "Something else"];
@@ -104,8 +118,8 @@ function SupportForm({ kind }: { kind: "contact" | "report" }) {
             {kind === "report" ? "Problem reported" : "Message sent"}
           </p>
           <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
-            Reference #{Math.random().toString(36).slice(2, 8).toUpperCase()} — our team replies within one
-            business day at {email || "your email"}.
+            Reference #{Math.random().toString(36).slice(2, 8).toUpperCase()} — our team replies
+            within one business day at {email || "your email"}.
           </p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Button
@@ -136,7 +150,8 @@ function SupportForm({ kind }: { kind: "contact" | "report" }) {
     if (subject.trim().length < 3) next.subject = "Add a short subject.";
     if (!category) next.category = "Choose a category.";
     if (!emailValid(email)) next.email = "Enter a valid email so we can reply.";
-    if (description.trim().length < 15) next.description = "Please add at least 15 characters of detail.";
+    if (description.trim().length < 15)
+      next.description = "Please add at least 15 characters of detail.";
     setErrors(next);
     if (Object.keys(next).length) {
       toast.error("Fix the highlighted fields");
@@ -269,11 +284,20 @@ function SupportSection() {
 
   if (!meta) {
     return (
-      <AppShell title="Help & support" subtitle="Page not found" backTo="/profile" backLabel="Profile">
+      <AppShell
+        title="Help & support"
+        subtitle="Page not found"
+        backTo="/profile"
+        backLabel="Profile"
+      >
         <Panel title="Not found">
           <p className="text-sm text-muted-foreground">
             That help page doesn't exist.{" "}
-            <Link to="/support/$section" params={{ section: "faqs" }} className="text-primary underline">
+            <Link
+              to="/support/$section"
+              params={{ section: "faqs" }}
+              className="text-primary underline"
+            >
               Browse the FAQs
             </Link>
             .
@@ -307,7 +331,10 @@ function SupportSection() {
           <Panel title="Guides">
             <ul className="grid gap-3 sm:grid-cols-2">
               {guides.map((g) => (
-                <li key={g.title} className="min-w-0 rounded-2xl border border-border bg-surface p-4">
+                <li
+                  key={g.title}
+                  className="min-w-0 rounded-2xl border border-border bg-surface p-4"
+                >
                   <p className="break-words text-sm font-medium">{g.title}</p>
                   <p className="mt-1 break-words text-xs text-muted-foreground">{g.body}</p>
                 </li>

@@ -40,7 +40,15 @@ export const Route = createFileRoute("/_authenticated/services")({
   component: Services,
 });
 
-const categories = ["All", "Mechanic", "Auto Electrician", "AC Repair", "Tyre Service", "Detailing", "Towing"];
+const categories = [
+  "All",
+  "Mechanic",
+  "Auto Electrician",
+  "AC Repair",
+  "Tyre Service",
+  "Detailing",
+  "Towing",
+];
 
 function Services() {
   const { providers, vehicles, bookings, setBookingStatus, completeBooking } = useAutoCare();
@@ -49,9 +57,9 @@ function Services() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [preset, setPreset] = useState<BookingFlowPreset | undefined>();
   const [rescheduling, setRescheduling] = useState<Booking | null>(null);
-  const [bookingFilter, setBookingFilter] = useState<"upcoming" | "active" | "completed" | "cancelled">(
-    "upcoming",
-  );
+  const [bookingFilter, setBookingFilter] = useState<
+    "upcoming" | "active" | "completed" | "cancelled"
+  >("upcoming");
 
   const bookingGroups = useMemo(
     () => ({
@@ -68,11 +76,7 @@ function Services() {
   const advance = (id: string, status: Booking["status"]) => {
     setBookingStatus(id, status);
     setBookingFilter(
-      status === "in_progress"
-        ? "active"
-        : status === "cancelled"
-          ? "cancelled"
-          : "upcoming",
+      status === "in_progress" ? "active" : status === "cancelled" ? "cancelled" : "upcoming",
     );
   };
 
@@ -82,7 +86,7 @@ function Services() {
         (p) =>
           (category === "All" || p.category === category) &&
           (p.name.toLowerCase().includes(query.toLowerCase()) ||
-            p.services.some((s) => s.toLowerCase().includes(query.toLowerCase())))
+            p.services.some((s) => s.toLowerCase().includes(query.toLowerCase()))),
       ),
     [providers, query, category],
   );
@@ -132,7 +136,10 @@ function Services() {
             </div>
 
             {results.length === 0 ? (
-              <EmptyState title="No workshops match your search." body="Try another category or clear your search." />
+              <EmptyState
+                title="No workshops match your search."
+                body="Try another category or clear your search."
+              />
             ) : (
               <div className="grid gap-3 md:grid-cols-2">
                 {results.map((p) => (
@@ -141,12 +148,16 @@ function Services() {
                       <div className="min-w-0">
                         <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
                           {p.name}
-                          {p.verified ? <BadgeCheck className="size-4 shrink-0 text-primary" /> : null}
+                          {p.verified ? (
+                            <BadgeCheck className="size-4 shrink-0 text-primary" />
+                          ) : null}
                         </p>
                         <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
                           <MapPin className="size-3" /> {p.address} · {p.distanceKm} km
                         </p>
-                        <p className="mt-1 truncate text-xs text-muted-foreground">{p.services.join(" · ")}</p>
+                        <p className="mt-1 truncate text-xs text-muted-foreground">
+                          {p.services.join(" · ")}
+                        </p>
                       </div>
                       <span className="flex shrink-0 items-center gap-1 text-sm">
                         <Star className="size-4 fill-warning text-warning" />
@@ -186,7 +197,6 @@ function Services() {
                         </Link>
                       </Button>
                     </div>
-
                   </Panel>
                 ))}
               </div>
@@ -219,9 +229,7 @@ function Services() {
 
             {visibleBookings.length === 0 ? (
               <EmptyState
-                title={
-                  bookings.length === 0 ? "No bookings yet." : `No ${bookingFilter} bookings.`
-                }
+                title={bookings.length === 0 ? "No bookings yet." : `No ${bookingFilter} bookings.`}
                 body="Book a workshop and the service is added to your vehicle's history when you mark it completed."
                 actionLabel="Find a workshop"
                 onAction={() => startBooking()}
@@ -253,7 +261,9 @@ function Services() {
                           <div
                             className={cn(
                               "h-1.5 rounded-full",
-                              stageIndex >= i && b.status !== "cancelled" ? "bg-primary" : "bg-muted",
+                              stageIndex >= i && b.status !== "cancelled"
+                                ? "bg-primary"
+                                : "bg-muted",
                             )}
                           />
                           <p className="truncate text-[10px] text-muted-foreground">
@@ -265,12 +275,20 @@ function Services() {
 
                     <div className="mt-3 flex flex-wrap gap-2">
                       {b.status === "pending" ? (
-                        <Button size="sm" className="min-h-11" onClick={() => advance(b.id, "confirmed")}>
+                        <Button
+                          size="sm"
+                          className="min-h-11"
+                          onClick={() => advance(b.id, "confirmed")}
+                        >
                           Mark confirmed
                         </Button>
                       ) : null}
                       {b.status === "confirmed" ? (
-                        <Button size="sm" className="min-h-11" onClick={() => advance(b.id, "in_progress")}>
+                        <Button
+                          size="sm"
+                          className="min-h-11"
+                          onClick={() => advance(b.id, "in_progress")}
+                        >
                           Service started
                         </Button>
                       ) : null}

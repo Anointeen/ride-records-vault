@@ -1,4 +1,12 @@
-import { formatDate, km, orDash, todayISO, vehicleLabel, type ServiceRecord, type Vehicle } from "@/lib/autocare-data";
+import {
+  formatDate,
+  km,
+  orDash,
+  todayISO,
+  vehicleLabel,
+  type ServiceRecord,
+  type Vehicle,
+} from "@/lib/autocare-data";
 import type { VehicleHealth } from "@/lib/autocare-store";
 
 interface PrintInput {
@@ -9,8 +17,7 @@ interface PrintInput {
   publicView?: boolean;
 }
 
-const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
  * Opens a clean, print-optimised rendering of the passport so the user can

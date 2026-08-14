@@ -99,7 +99,6 @@ function SignUp() {
       return;
     }
 
-
     if (data.session) {
       // Email confirmation disabled — straight into onboarding.
       void navigate({ to: "/onboarding", replace: true });

@@ -13,7 +13,6 @@ const nav = [
   { to: "/profile", label: "Profile", icon: User },
 ] as const;
 
-
 export function AppShell({
   title,
   subtitle,
@@ -41,7 +40,9 @@ export function AppShell({
           </span>
           <span className="min-w-0">
             <span className="block truncate text-base font-semibold tracking-tight">AutoCare</span>
-            <span className="block truncate text-[11px] text-muted-foreground">Vehicle health & service</span>
+            <span className="block truncate text-[11px] text-muted-foreground">
+              Vehicle health & service
+            </span>
           </span>
         </Link>
         <nav className="flex flex-1 flex-col gap-1">
@@ -66,7 +67,8 @@ export function AppShell({
           })}
         </nav>
         <div className="rounded-2xl border border-border bg-surface p-4 text-xs text-muted-foreground">
-          Health scores are estimates based on your recorded maintenance data — not a professional diagnosis.
+          Health scores are estimates based on your recorded maintenance data — not a professional
+          diagnosis.
         </div>
       </aside>
 
@@ -108,7 +110,6 @@ export function AppShell({
                 ) : null}
               </Link>
             </div>
-
           </div>
         </header>
 

@@ -113,4 +113,5 @@ export function useAccountSettings(userId: string | null | undefined) {
 }
 
 export const emailValid = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-export const phoneValid = (v: string) => v.trim().length === 0 || /^[+\d][\d\s-]{6,}$/.test(v.trim());
+export const phoneValid = (v: string) =>
+  v.trim().length === 0 || /^[+\d][\d\s-]{6,}$/.test(v.trim());

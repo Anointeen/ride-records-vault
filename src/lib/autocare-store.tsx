@@ -10,7 +10,6 @@ import {
 } from "react";
 import { toast } from "sonner";
 import {
-
   daysUntil,
   formatDate,
   isPastSlot,
@@ -41,11 +40,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 
-
-
 export type AutoCareState = SyncState;
-
-
 
 /** Ids must be real UUIDs — every entity is a row in the database. */
 const uid = (_prefix?: string) =>
@@ -110,7 +105,11 @@ export function computeHealth(
 
   // Documents score is earned strictly from documents that exist for this vehicle.
   const requiredDocs: { label: string; keywords: string[]; points: number }[] = [
-    { label: "Registration", keywords: ["registration", "licence", "license", "vehicle papers"], points: 7 },
+    {
+      label: "Registration",
+      keywords: ["registration", "licence", "license", "vehicle papers"],
+      points: 7,
+    },
     { label: "Insurance", keywords: ["insurance"], points: 7 },
     { label: "Inspection", keywords: ["inspection", "roadworth"], points: 6 },
   ];
@@ -125,7 +124,6 @@ export function computeHealth(
     return { ...req, present: matches.length > 0, valid: valid.length > 0, earned };
   });
   const missingRequired = requiredDocState.filter((r) => !r.valid);
-
 
   const maintenanceScore = Math.max(0, 40 - due.length * 12 - soon.length * 3);
   const selfReported = vRecords.filter((r) => r.verification === "self");
@@ -144,7 +142,6 @@ export function computeHealth(
       !requiredDocs.some((req) => req.keywords.some((k) => d.name.toLowerCase().includes(k))),
   );
   const docScore = docs.length === 0 ? 0 : Math.min(20, requiredEarned + otherValidDocs.length * 2);
-
 
   const score = Math.min(100, maintenanceScore + historyScore + mileageScore + docScore);
 
@@ -188,7 +185,9 @@ export function computeHealth(
         label: "Maintenance status",
         score: maintenanceScore,
         max: 40,
-        detail: due.length ? `${due.length} overdue, ${soon.length} due soon` : `${soon.length} due soon`,
+        detail: due.length
+          ? `${due.length} overdue, ${soon.length} due soon`
+          : `${soon.length} due soon`,
       },
       {
         label: "Service history",
@@ -217,7 +216,6 @@ export function computeHealth(
                   ? `${expiringDocs.length} expiring soon`
                   : "All required documents valid",
       },
-
     ],
     recommendations,
     categories: [
@@ -337,9 +335,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         // Restore the last selection when it still exists, else the first vehicle.
         const remembered = selection.data?.selected_vehicle_id ?? null;
         const exists = garage.vehicles.some((v) => v.id === remembered);
-        setSelectedVehicleId(
-          exists ? remembered : (garage.vehicles[0]?.id ?? null),
-        );
+        setSelectedVehicleId(exists ? remembered : (garage.vehicles[0]?.id ?? null));
       } catch (err) {
         if (!active) return;
         console.error("[AutoCare] garage load failed", err);
@@ -348,7 +344,6 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         if (active) setHydrated(true);
       }
     })();
-
 
     return () => {
       active = false;
@@ -373,7 +368,6 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [state, hydrated, userId, loadError]);
 
-
   useEffect(() => {
     if (!hydrated || !userId) return;
     const timer = setTimeout(() => {
@@ -386,8 +380,6 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
     }, 500);
     return () => clearTimeout(timer);
   }, [selectedVehicleId, hydrated, userId]);
-
-
 
   const vehicle =
     state.vehicles.find((v) => v.id === selectedVehicleId) ?? state.vehicles[0] ?? null;
@@ -483,8 +475,6 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           current === id ? (state.vehicles.find((v) => v.id !== id)?.id ?? null) : current,
         );
       },
-
-
 
       updateMileage: (vehicleId, mileage) =>
         patch((s) =>
@@ -718,7 +708,6 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           delete shares[vehicleId];
           return { ...s, shares };
         }),
-
     };
   }, [state, vehicle, hydrated, loadError, providerList, patch]);
 
@@ -752,11 +741,7 @@ const MAINTENANCE_KEYWORDS = [
  * Finds the scheduled maintenance item a completed service most likely closes,
  * so the schedule (and therefore the health score) stays in sync.
  */
-function matchMaintenance(
-  maintenance: MaintenanceItem[],
-  vehicleId: string,
-  serviceName: string,
-) {
+function matchMaintenance(maintenance: MaintenanceItem[], vehicleId: string, serviceName: string) {
   const name = serviceName.toLowerCase();
   const words = MAINTENANCE_KEYWORDS.filter((k) => name.includes(k));
   if (words.length === 0) return undefined;
@@ -766,8 +751,6 @@ function matchMaintenance(
     return words.some((w) => type.includes(w));
   });
 }
-
-
 
 export function useAutoCare() {
   const ctx = useContext(AutoCareContext);

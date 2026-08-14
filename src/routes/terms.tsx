@@ -8,7 +8,8 @@ export const Route = createFileRoute("/terms")({
       { title: "Terms of Service | AutoCare" },
       {
         name: "description",
-        content: "The terms that govern your use of AutoCare vehicle management and maintenance services.",
+        content:
+          "The terms that govern your use of AutoCare vehicle management and maintenance services.",
       },
       { property: "og:title", content: "Terms of Service | AutoCare" },
       { property: "og:description", content: "The terms that govern your use of AutoCare." },
@@ -75,7 +76,10 @@ export function LegalPage({
         <p className="mt-2 text-xs text-muted-foreground">Last updated 28 July 2026</p>
         <div className="mt-6 space-y-4">
           {content.map((s) => (
-            <section key={s.heading} className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
+            <section
+              key={s.heading}
+              className="rounded-2xl border border-border bg-surface p-4 sm:p-6"
+            >
               <h2 className="text-base font-semibold">{s.heading}</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">{s.body}</p>
             </section>

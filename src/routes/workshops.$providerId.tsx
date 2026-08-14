@@ -70,7 +70,12 @@ function WorkshopDetails() {
 
   if (!provider) {
     return (
-      <AppShell title="Workshop" subtitle="Service provider profile" backTo="/services" backLabel="Back to services">
+      <AppShell
+        title="Workshop"
+        subtitle="Service provider profile"
+        backTo="/services"
+        backLabel="Back to services"
+      >
         <ErrorState
           title="We couldn't load this workshop's details."
           body="This workshop may no longer be listed. Try again, or head back to browse other verified workshops near you."
@@ -82,7 +87,12 @@ function WorkshopDetails() {
 
   if (loading) {
     return (
-      <AppShell title={provider.name} subtitle={provider.category} backTo="/services" backLabel="Back to services">
+      <AppShell
+        title={provider.name}
+        subtitle={provider.category}
+        backTo="/services"
+        backLabel="Back to services"
+      >
         <div className="space-y-4">
           <PanelSkeleton rows={3} />
           <PanelSkeleton rows={2} />
@@ -110,7 +120,12 @@ function WorkshopDetails() {
           </a>
         </Button>
       ) : (
-        <Button variant="secondary" className="min-h-11 w-full" disabled aria-label="Sign in to see the workshop phone number">
+        <Button
+          variant="secondary"
+          className="min-h-11 w-full"
+          disabled
+          aria-label="Sign in to see the workshop phone number"
+        >
           <Phone /> Sign in to call
         </Button>
       )}
@@ -200,11 +215,11 @@ function WorkshopDetails() {
 
           <Panel title="About">
             <p className="text-sm leading-relaxed text-muted-foreground">
-              {provider.name} is a {provider.category.toLowerCase()} workshop on AutoCare serving drivers
-              around {provider.address.split(",").slice(-1)[0].trim()}. The team handles{" "}
+              {provider.name} is a {provider.category.toLowerCase()} workshop on AutoCare serving
+              drivers around {provider.address.split(",").slice(-1)[0].trim()}. The team handles{" "}
               {provider.services.length} service categories, has completed{" "}
-              {provider.completedJobs.toLocaleString("en-US")} jobs through the platform and typically
-              charges {provider.priceRange}.{" "}
+              {provider.completedJobs.toLocaleString("en-US")} jobs through the platform and
+              typically charges {provider.priceRange}.{" "}
               {provider.verified
                 ? "This workshop has completed AutoCare's verification checks."
                 : "This workshop is still completing AutoCare's verification checks."}
@@ -222,18 +237,25 @@ function WorkshopDetails() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-muted-foreground">Typical price range: {provider.priceRange}</p>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Typical price range: {provider.priceRange}
+            </p>
           </Panel>
 
           <Panel title="Ratings & reviews">
             <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
               <div className="text-center sm:text-left">
                 <p className="text-3xl font-semibold tracking-tight">{provider.rating}</p>
-                <p className="text-xs text-muted-foreground">out of 5 · {provider.reviews} reviews</p>
+                <p className="text-xs text-muted-foreground">
+                  out of 5 · {provider.reviews} reviews
+                </p>
               </div>
               <ul className="space-y-1.5">
                 {breakdown.map((b) => (
-                  <li key={b.stars} className="grid grid-cols-[3.5rem_minmax(0,1fr)_3rem] items-center gap-2">
+                  <li
+                    key={b.stars}
+                    className="grid grid-cols-[3.5rem_minmax(0,1fr)_3rem] items-center gap-2"
+                  >
                     <span className="text-xs text-muted-foreground">{b.stars} stars</span>
                     <span className="h-2 overflow-hidden rounded-full bg-muted">
                       <span
@@ -255,7 +277,9 @@ function WorkshopDetails() {
                     <p className="shrink-0 text-xs text-muted-foreground">{formatDate(r.date)}</p>
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">{r.rating} out of 5 stars</p>
-                  <p className="mt-2 break-words text-sm leading-relaxed text-muted-foreground">{r.body}</p>
+                  <p className="mt-2 break-words text-sm leading-relaxed text-muted-foreground">
+                    {r.body}
+                  </p>
                 </li>
               ))}
             </ul>
@@ -270,7 +294,9 @@ function WorkshopDetails() {
               <MapPin className="size-6 text-primary" aria-hidden />
             </div>
             <p className="mt-3 break-words text-sm">{provider.address}</p>
-            <p className="text-xs text-muted-foreground">{provider.distanceKm} km from your location</p>
+            <p className="text-xs text-muted-foreground">
+              {provider.distanceKm} km from your location
+            </p>
             <Button variant="secondary" className="mt-3 min-h-11 w-full sm:w-auto" asChild>
               <a href={mapsDirectionsUrl(provider)} target="_blank" rel="noreferrer">
                 <Navigation /> Get directions
@@ -285,7 +311,9 @@ function WorkshopDetails() {
             </p>
             <p className="mt-1 text-xs text-muted-foreground">{status?.detail}</p>
 
-            <h3 className="mt-4 text-xs font-medium text-muted-foreground">Next available booking days</h3>
+            <h3 className="mt-4 text-xs font-medium text-muted-foreground">
+              Next available booking days
+            </h3>
             <div className="-mx-1 mt-2 min-w-0 overflow-x-auto px-1 pb-1">
               <ul className="flex w-max gap-2">
                 {days.map((d) => (

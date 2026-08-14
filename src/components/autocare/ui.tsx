@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, RefreshCw, ShieldCheck, SquarePen } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { statusLabel, verificationCopy, type HealthStatus, type Verification } from "@/lib/autocare-data";
+import {
+  statusLabel,
+  verificationCopy,
+  type HealthStatus,
+  type Verification,
+} from "@/lib/autocare-data";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -88,15 +93,7 @@ export function Panel({
   );
 }
 
-export function StatTile({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-}) {
+export function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-2xl border border-border bg-surface p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
@@ -161,7 +158,10 @@ export function Meter({ value, status }: { value: number; status: HealthStatus }
     status === "good" ? "bg-success" : status === "attention" ? "bg-warning" : "bg-destructive";
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-      <div className={cn("h-full rounded-full transition-all", bar)} style={{ width: `${value}%` }} />
+      <div
+        className={cn("h-full rounded-full transition-all", bar)}
+        style={{ width: `${value}%` }}
+      />
     </div>
   );
 }

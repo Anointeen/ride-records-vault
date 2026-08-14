@@ -153,7 +153,12 @@ function ToggleRow({
         </Label>
         <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
       </div>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} aria-describedby={`${id}-desc`} />
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-describedby={`${id}-desc`}
+      />
       <span id={`${id}-desc`} className="sr-only">
         {description}
       </span>
@@ -175,7 +180,10 @@ function AccountSection() {
     setDraft(settings);
   }, [settings]);
 
-  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(settings), [draft, settings]);
+  const dirty = useMemo(
+    () => JSON.stringify(draft) !== JSON.stringify(settings),
+    [draft, settings],
+  );
 
   /* ---- personal information: backed by the Supabase profile, not storage ---- */
 
@@ -372,7 +380,13 @@ function AccountSection() {
                   }}
                 >
                   <Field id="current-password" label="Current password">
-                    <Input id="current-password" type="password" autoComplete="current-password" className="w-full" required />
+                    <Input
+                      id="current-password"
+                      type="password"
+                      autoComplete="current-password"
+                      className="w-full"
+                      required
+                    />
                   </Field>
                   <Field id="new-password" label="New password" hint="At least 8 characters.">
                     <Input
@@ -416,7 +430,9 @@ function AccountSection() {
                     label="Maintenance reminders"
                     description="Alerts when a service is due or overdue."
                     checked={draft.notifications.maintenance}
-                    onChange={(v) => set("notifications", { ...draft.notifications, maintenance: v })}
+                    onChange={(v) =>
+                      set("notifications", { ...draft.notifications, maintenance: v })
+                    }
                   />
                   <ToggleRow
                     id="notify-bookings"
@@ -450,7 +466,10 @@ function AccountSection() {
               <p className="mb-3 text-xs text-muted-foreground">
                 Choose Light, Dark, or follow your device setting. Saved on this device.
               </p>
-              <ThemeToggle showLabels className="w-full justify-between sm:w-auto sm:justify-start" />
+              <ThemeToggle
+                showLabels
+                className="w-full justify-between sm:w-auto sm:justify-start"
+              />
             </Panel>
           )}
 
@@ -464,9 +483,15 @@ function AccountSection() {
                   aria-label={section === "language" ? "App language" : "Display currency"}
                 >
                   {(section === "language" ? languages : currencies).map((o) => (
-                    <div key={o.value} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-3.5">
+                    <div
+                      key={o.value}
+                      className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-3.5"
+                    >
                       <RadioGroupItem id={`opt-${o.value}`} value={o.value} />
-                      <Label htmlFor={`opt-${o.value}`} className="min-w-0 break-words text-sm font-normal">
+                      <Label
+                        htmlFor={`opt-${o.value}`}
+                        className="min-w-0 break-words text-sm font-normal"
+                      >
                         {o.label}
                       </Label>
                     </div>
@@ -488,10 +513,20 @@ function AccountSection() {
                   }}
                 >
                   <Field id="city" label="City">
-                    <Input id="city" className="w-full" value={draft.city} onChange={(e) => set("city", e.target.value)} />
+                    <Input
+                      id="city"
+                      className="w-full"
+                      value={draft.city}
+                      onChange={(e) => set("city", e.target.value)}
+                    />
                   </Field>
                   <Field id="state" label="State / region">
-                    <Input id="state" className="w-full" value={draft.state} onChange={(e) => set("state", e.target.value)} />
+                    <Input
+                      id="state"
+                      className="w-full"
+                      value={draft.state}
+                      onChange={(e) => set("state", e.target.value)}
+                    />
                   </Field>
                   <Field id="country" label="Country" hint="Used to rank nearby workshops first.">
                     <Input
@@ -555,8 +590,18 @@ function AccountSection() {
                 </div>
                 <div className="mt-4 space-y-3">
                   {[
-                    { key: "free", name: "Free", price: "₦0", perks: "1–3 vehicles, reminders, passport export" },
-                    { key: "plus", name: "AutoCare Plus", price: "₦3,500/mo", perks: "Unlimited vehicles, priority booking, PDF branding" },
+                    {
+                      key: "free",
+                      name: "Free",
+                      price: "₦0",
+                      perks: "1–3 vehicles, reminders, passport export",
+                    },
+                    {
+                      key: "plus",
+                      name: "AutoCare Plus",
+                      price: "₦3,500/mo",
+                      perks: "Unlimited vehicles, priority booking, PDF branding",
+                    },
                   ].map((p) => (
                     <button
                       key={p.key}
@@ -564,7 +609,9 @@ function AccountSection() {
                       aria-pressed={draft.plan === p.key}
                       onClick={() => set("plan", p.key as AccountSettings["plan"])}
                       className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
-                        draft.plan === p.key ? "border-primary bg-primary/10" : "border-border bg-surface"
+                        draft.plan === p.key
+                          ? "border-primary bg-primary/10"
+                          : "border-border bg-surface"
                       }`}
                     >
                       <span className="min-w-0">

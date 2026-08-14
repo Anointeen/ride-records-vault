@@ -293,7 +293,11 @@ export const providers: Provider[] = [
 ];
 
 export const naira = (value: number) =>
-  new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
+  new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    maximumFractionDigits: 0,
+  }).format(value);
 
 export const km = (value: number) => `${value.toLocaleString("en-US")} km`;
 
@@ -321,7 +325,9 @@ export const relativeDay = (iso: string, today = todayISO()) => {
 };
 
 export const daysUntil = (iso: string, today = todayISO()) =>
-  Math.round((new Date(`${iso}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86400000);
+  Math.round(
+    (new Date(`${iso}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86400000,
+  );
 
 /**
  * True when a YYYY-MM-DD date — optionally with an HH:mm slot — is already in

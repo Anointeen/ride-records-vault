@@ -10,7 +10,10 @@ export const Route = createFileRoute("/privacy")({
         content: "How AutoCare collects, stores and protects your account and vehicle data.",
       },
       { property: "og:title", content: "Privacy Policy | AutoCare" },
-      { property: "og:description", content: "How AutoCare collects, stores and protects your data." },
+      {
+        property: "og:description",
+        content: "How AutoCare collects, stores and protects your data.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

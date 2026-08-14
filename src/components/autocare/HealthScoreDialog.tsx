@@ -40,7 +40,13 @@ export function HealthScoreDialog({
                 </div>
                 <Meter
                   value={(r.score / r.max) * 100}
-                  status={r.score / r.max >= 0.85 ? "good" : r.score / r.max >= 0.6 ? "attention" : "overdue"}
+                  status={
+                    r.score / r.max >= 0.85
+                      ? "good"
+                      : r.score / r.max >= 0.6
+                        ? "attention"
+                        : "overdue"
+                  }
                 />
                 <p className="mt-1 text-[11px] text-muted-foreground">{r.detail}</p>
               </li>
@@ -66,8 +72,8 @@ export function HealthScoreDialog({
           ) : null}
 
           <p className="text-[11px] text-muted-foreground">
-            This score is an estimated vehicle health indicator based on your recorded data — it is not a
-            professional mechanical diagnosis.
+            This score is an estimated vehicle health indicator based on your recorded data — it is
+            not a professional mechanical diagnosis.
           </p>
         </div>
       </DialogContent>

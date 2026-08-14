@@ -41,10 +41,10 @@ export function AuthLayout({
         </Link>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
 
-        {subtitle ? (
-          <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
-        ) : null}
-        <div className="mt-6 rounded-2xl border border-border bg-surface p-4 sm:p-6">{children}</div>
+        {subtitle ? <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p> : null}
+        <div className="mt-6 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+          {children}
+        </div>
         {footer ? <div className="mt-5 text-center text-sm">{footer}</div> : null}
       </main>
     </div>

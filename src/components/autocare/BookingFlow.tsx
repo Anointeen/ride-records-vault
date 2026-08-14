@@ -93,7 +93,10 @@ export function BookingFlow({
       : providers;
     const pool = list.length ? list : providers;
     return [...pool].sort(
-      (a, b) => Number(b.verified) - Number(a.verified) || b.rating - a.rating || a.distanceKm - b.distanceKm,
+      (a, b) =>
+        Number(b.verified) - Number(a.verified) ||
+        b.rating - a.rating ||
+        a.distanceKm - b.distanceKm,
     );
   }, [providers, preset?.service]);
 
@@ -111,14 +114,7 @@ export function BookingFlow({
     return low + (hash(service) % 6) * 5000;
   }, [provider, service]);
 
-  const canContinue = [
-    !!providerId,
-    !!service,
-    !!vehicleId,
-    !!date && !!time,
-    true,
-    true,
-  ][step];
+  const canContinue = [!!providerId, !!service, !!vehicleId, !!date && !!time, true, true][step];
 
   const submit = () => {
     if (!providerId || !service || !vehicleId || !date || !time) return;
@@ -175,7 +171,10 @@ export function BookingFlow({
                   ["Date", formatDate(created.date)],
                   ["Time", created.time],
                   ["Location", provider?.address ?? "—"],
-                  ["Estimated price", created.price ? `${naira(created.price)} est.` : "On inspection"],
+                  [
+                    "Estimated price",
+                    created.price ? `${naira(created.price)} est.` : "On inspection",
+                  ],
                 ].map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 py-2.5">
                     <dt className="text-muted-foreground">{k}</dt>
@@ -184,12 +183,15 @@ export function BookingFlow({
                 ))}
               </dl>
               <div className="mt-3">
-                <StatusBadge status={bookingStatusMeta[created.status].tone} label={bookingStatusMeta[created.status].label} />
+                <StatusBadge
+                  status={bookingStatusMeta[created.status].tone}
+                  label={bookingStatusMeta[created.status].label}
+                />
               </div>
             </Panel>
             <p className="text-xs text-muted-foreground">
-              The provider will confirm shortly. Once the work is done, mark the booking completed and
-              it joins this vehicle's history and passport as a 📝 self-reported record.
+              The provider will confirm shortly. Once the work is done, mark the booking completed
+              and it joins this vehicle's history and passport as a 📝 self-reported record.
             </p>
             <DialogFooter>
               <Button onClick={() => onOpenChange(false)}>Done</Button>
@@ -206,7 +208,10 @@ export function BookingFlow({
 
             <ol className="grid grid-cols-6 gap-1">
               {steps.map((s, i) => (
-                <li key={s} className={cn("h-1.5 rounded-full", i <= step ? "bg-primary" : "bg-muted")} />
+                <li
+                  key={s}
+                  className={cn("h-1.5 rounded-full", i <= step ? "bg-primary" : "bg-muted")}
+                />
               ))}
             </ol>
 
@@ -218,14 +223,18 @@ export function BookingFlow({
                     onClick={() => setProviderId(p.id)}
                     className={cn(
                       "w-full rounded-2xl border p-3 text-left transition-colors",
-                      p.id === providerId ? "border-primary bg-primary/10" : "border-border bg-surface",
+                      p.id === providerId
+                        ? "border-primary bg-primary/10"
+                        : "border-border bg-surface",
                     )}
                   >
                     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                       <div className="min-w-0">
                         <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
                           {p.name}
-                          {p.verified ? <BadgeCheck className="size-4 shrink-0 text-primary" /> : null}
+                          {p.verified ? (
+                            <BadgeCheck className="size-4 shrink-0 text-primary" />
+                          ) : null}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {p.category} · {p.distanceKm} km · {p.address}
@@ -251,7 +260,9 @@ export function BookingFlow({
                       onClick={() => setService(s)}
                       className={cn(
                         "min-h-11 rounded-xl border px-3 py-2.5 text-left text-sm",
-                        s === service ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface",
+                        s === service
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border bg-surface",
                       )}
                     >
                       {s}
@@ -268,7 +279,9 @@ export function BookingFlow({
                       onClick={() => setVehicleId(v.id)}
                       className={cn(
                         "w-full rounded-xl border px-3 py-3 text-left text-sm",
-                        v.id === vehicleId ? "border-primary bg-primary/10" : "border-border bg-surface",
+                        v.id === vehicleId
+                          ? "border-primary bg-primary/10"
+                          : "border-border bg-surface",
                       )}
                     >
                       <span className="block font-medium">{vehicleLabel(v)}</span>
@@ -283,7 +296,9 @@ export function BookingFlow({
               {step === 3 && provider && (
                 <div className="space-y-4">
                   <div>
-                    <p className="mb-2 text-xs font-medium text-muted-foreground">Available dates</p>
+                    <p className="mb-2 text-xs font-medium text-muted-foreground">
+                      Available dates
+                    </p>
                     <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
                       {days.map((d) => {
                         const avail = dayAvailable(d);
@@ -298,7 +313,9 @@ export function BookingFlow({
                             className={cn(
                               "min-h-16 w-20 shrink-0 rounded-xl border px-2 py-2 text-center text-xs",
                               !avail && "cursor-not-allowed opacity-40",
-                              d === date ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface",
+                              d === date
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border bg-surface",
                             )}
                           >
                             <span className="block">{formatShortDate(d).split(",")[0]}</span>
@@ -324,7 +341,9 @@ export function BookingFlow({
                               className={cn(
                                 "min-h-11 rounded-xl border text-sm",
                                 !avail && "cursor-not-allowed line-through opacity-40",
-                                t === time ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface",
+                                t === time
+                                  ? "border-primary bg-primary/10 text-primary"
+                                  : "border-border bg-surface",
                               )}
                             >
                               {t}
@@ -334,7 +353,9 @@ export function BookingFlow({
                       </div>
                     </div>
                   ) : (
-                    <p className="text-xs text-muted-foreground">Pick a date to see available times.</p>
+                    <p className="text-xs text-muted-foreground">
+                      Pick a date to see available times.
+                    </p>
                   )}
                 </div>
               )}
@@ -378,8 +399,8 @@ export function BookingFlow({
                     notes={notes}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Confirming sends this request to {provider?.name}. You can cancel or reschedule from
-                    My bookings while the booking is Pending or Confirmed.
+                    Confirming sends this request to {provider?.name}. You can cancel or reschedule
+                    from My bookings while the booking is Pending or Confirmed.
                   </p>
                 </div>
               )}
