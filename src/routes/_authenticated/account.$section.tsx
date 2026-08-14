@@ -225,12 +225,12 @@ function AccountSection() {
       });
       toast.success("Personal information saved");
     } catch (err) {
-      const raw = (err instanceof Error ? err.message : "").toLowerCase();
-      const friendly =
-        raw.includes("rows") || raw.includes("not found")
-          ? "We couldn't find your profile. Please sign out and back in, then try again."
-          : "We couldn't save your details. Check your connection and try again.";
-      setSaveError(friendly);
+      // Always logged with the original Supabase error so a failure can be
+      // diagnosed instead of being hidden behind friendly copy.
+      console.error("[AutoCare] profile save failed", err);
+      const message = err instanceof Error ? err.message : String(err);
+      const friendly = "We couldn't save your details. Check your connection and try again.";
+      setSaveError(import.meta.env.DEV ? `${friendly} (${message})` : friendly);
       toast.error(friendly);
     } finally {
       setSaving(false);

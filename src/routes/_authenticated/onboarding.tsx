@@ -51,8 +51,9 @@ function Onboarding() {
     setBusy(true);
     try {
       await updateProfile({ onboarded: true });
-    } catch {
-      /* profile flag is best-effort */
+    } catch (err) {
+      // Best-effort flag — onboarding still completes, but never silently.
+      console.error("[AutoCare] could not mark profile onboarded", err);
     }
     setBusy(false);
     if (added) setStep(3);

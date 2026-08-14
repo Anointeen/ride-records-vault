@@ -85,12 +85,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfile = useCallback(async (userId: string) => {
     setProfileLoading(true);
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .select("*")
         .eq("id", userId)
         .maybeSingle();
-      setProfile((data as Profile | null) ?? null);
+      if (error) throw error;
+      if (data) {
+        setProfile(data as Profile);
+        return;
+      }
+
+      // No row. Every new signup gets one from the on_auth_user_created
+      // trigger, so this is an account the trigger never covered. Create it
+      // here through the "Users can create their own profile" policy, seeded
+      // from the same auth metadata the trigger would have used.
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      const authUser = authData.user;
+      if (!authUser || authUser.id !== userId) {
+        setProfile(null);
+        return;
+      }
+
+      // ON CONFLICT DO NOTHING: a no-op if another tab won the race, and it can
+      // never overwrite an existing row.
+      const { error: createError } = await supabase
+        .from("profiles")
+        .upsert(profileSeed(authUser), { onConflict: "id", ignoreDuplicates: true });
+      if (createError) throw createError;
+
+      const { data: created, error: reloadError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .maybeSingle();
+      if (reloadError) throw reloadError;
+      setProfile((created as Profile | null) ?? null);
+    } catch (err) {
+      // Never swallowed: a missing profile is the difference between the app
+      // knowing who you are and falling back to your email address.
+      console.error("[AutoCare] profile load failed", err);
+      setProfile(null);
     } finally {
       setProfileLoading(false);
     }
@@ -152,9 +188,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .update(patch)
           .eq("id", userId)
           .select()
-          .single();
+          .maybeSingle();
         if (error) throw error;
-        setProfile(data as Profile);
+        if (data) {
+          setProfile(data as Profile);
+          return;
+        }
+
+        // The update matched nothing, so this account still has no profile row.
+        // Create it from the auth metadata with the edits already applied, so a
+        // first save works rather than failing on a row that was never made.
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        const authUser = authData.user;
+        if (!authUser || authUser.id !== userId) throw new Error("Not signed in");
+
+        const { data: created, error: createError } = await supabase
+          .from("profiles")
+          .upsert({ ...profileSeed(authUser), ...patch }, { onConflict: "id" })
+          .select()
+          .single();
+        if (createError) throw createError;
+        setProfile(created as Profile);
       },
       signOut: async () => {
         await supabase.auth.signOut();
@@ -178,7 +233,13 @@ export function profileName(profile: Profile | null): string {
   return [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim();
 }
 
-type UserMetadata = { first_name?: string; full_name?: string; name?: string };
+type UserMetadata = {
+  first_name?: string;
+  last_name?: string;
+  phone?: string;
+  full_name?: string;
+  name?: string;
+};
 
 /** The name a social provider supplied at sign-up, or "". */
 function metadataName(user: User | null): string {
@@ -192,6 +253,26 @@ function metadataFirstName(user: User | null): string {
 }
 
 const emailName = (user: User | null): string => user?.email?.split("@")[0]?.trim() ?? "";
+
+/**
+ * The columns a brand-new profile row starts from, read off the auth user.
+ *
+ * Mirrors what the `on_auth_user_created` trigger writes at signup — the same
+ * metadata keys, and the same fallback of splitting a social provider's
+ * full name — so a row created here is indistinguishable from a triggered one.
+ */
+export function profileSeed(user: User) {
+  const meta = (user.user_metadata ?? {}) as UserMetadata;
+  const full = (meta.full_name || meta.name || "").trim();
+  const [firstOfFull = "", ...restOfFull] = full ? full.split(" ") : [];
+  return {
+    id: user.id,
+    first_name: (meta.first_name ?? firstOfFull).trim(),
+    last_name: (meta.last_name ?? restOfFull.join(" ")).trim(),
+    email: user.email ?? "",
+    phone: (meta.phone ?? "").trim(),
+  };
+}
 
 export function displayName(profile: Profile | null, user: User | null): string {
   return profileName(profile) || metadataName(user) || emailName(user) || "AutoCare driver";
