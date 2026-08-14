@@ -178,10 +178,17 @@ export function profileName(profile: Profile | null): string {
   return [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim();
 }
 
+type UserMetadata = { first_name?: string; full_name?: string; name?: string };
+
 /** The name a social provider supplied at sign-up, or "". */
 function metadataName(user: User | null): string {
-  const meta = user?.user_metadata as { full_name?: string; name?: string } | undefined;
+  const meta = user?.user_metadata as UserMetadata | undefined;
   return (meta?.full_name || meta?.name || "").trim();
+}
+
+/** The first name sign-up stores on the auth user, or "". */
+function metadataFirstName(user: User | null): string {
+  return ((user?.user_metadata as UserMetadata | undefined)?.first_name ?? "").trim();
 }
 
 const emailName = (user: User | null): string => user?.email?.split("@")[0]?.trim() ?? "";
@@ -191,13 +198,21 @@ export function displayName(profile: Profile | null, user: User | null): string 
 }
 
 /**
- * First name for greetings. Resolved from the signed-in user only, so a greeting
- * never shows a name belonging to anyone else, and reads naturally when the
+ * First name for greetings, resolved from the signed-in user only, so a greeting
+ * never shows a name belonging to anyone else and still reads naturally when the
  * account has no name on it yet.
+ *
+ * Order: the profile row first, because that is the editable canonical source —
+ * Account → Personal information writes there, and the greeting should follow an
+ * edit. Sign-up also stores first_name on the auth user, which covers accounts
+ * whose profile row was never filled in; without that step such a user was
+ * greeted by their email local-part. Finally a full name's first word, then the
+ * email local-part.
  */
 export function greetingName(profile: Profile | null, user: User | null): string {
   return (
     profile?.first_name?.trim() ||
+    metadataFirstName(user) ||
     metadataName(user).split(" ")[0] ||
     emailName(user) ||
     "there"

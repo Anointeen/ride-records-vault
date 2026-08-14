@@ -77,7 +77,7 @@ function Dashboard() {
 
   if (!vehicle || !health) {
     return (
-      <AppShell title={`Hi, ${greeting}`} subtitle="Add a vehicle to get started">
+      <AppShell title={`Hi, ${greeting} 👋`} subtitle="Add a vehicle to get started">
         <EmptyState
           icon={<Car className="mx-auto size-6" />}
           title="Your garage is empty."
@@ -112,7 +112,7 @@ function Dashboard() {
   ];
 
   return (
-    <AppShell title={`Hi, ${greeting}`} subtitle={`${vehicleLabel(vehicle)} · ${vehicle.plate}`}>
+    <AppShell title={`Hi, ${greeting} 👋`} subtitle={`${vehicleLabel(vehicle)} · ${vehicle.plate}`}>
       <div className="space-y-4">
         <VehicleSelector />
 
