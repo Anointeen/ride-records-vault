@@ -263,6 +263,9 @@ const notificationFrom = (r: Row): AppNotification => ({
   body: str(r["body"]),
   date: str(r["date"]),
   tone: str(r["tone"], "good") as HealthStatus,
+  // Read-only: the column has a database default and is never written back, so
+  // the feed can order same-day notices by when they were actually created.
+  ...(r["created_at"] ? { createdAt: str(r["created_at"]) } : {}),
 });
 
 const notificationTo = (n: AppNotification, userId: string): Row => ({

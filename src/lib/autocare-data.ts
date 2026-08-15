@@ -168,6 +168,12 @@ export interface AppNotification {
   body: string;
   date: string;
   tone: HealthStatus;
+  /**
+   * `created_at` as stored by the database, read only. `date` is day-level, so
+   * this is what orders notices created on the same day. Absent until the row
+   * has been loaded back, which marks it as created in this session.
+   */
+  createdAt?: string;
 }
 
 export const serviceCatalog = [

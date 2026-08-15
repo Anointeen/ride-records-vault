@@ -74,6 +74,43 @@ const REFERENCE_INDEX = "bookings_reference_key";
 const REFERENCE_ATTEMPTS = 5;
 
 /**
+ * Device mirror of the selected vehicle. `garage_state` stays the source of
+ * truth and is still written on every change; this only covers the window
+ * before that write lands, and the case where it fails. Keyed by user id so two
+ * accounts on one browser cannot inherit each other's selection.
+ */
+const selectionKey = (userId: string) => `autocare.selected-vehicle.v1:${userId}`;
+
+function readSelectionMirror(userId: string): string | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    return localStorage.getItem(selectionKey(userId));
+  } catch {
+    return null;
+  }
+}
+
+function writeSelectionMirror(userId: string, vehicleId: string | null) {
+  if (typeof localStorage === "undefined") return;
+  try {
+    if (vehicleId) localStorage.setItem(selectionKey(userId), vehicleId);
+    else localStorage.removeItem(selectionKey(userId));
+  } catch {
+    /* storage unavailable — the remote row still carries the selection */
+  }
+}
+
+/**
+ * Newest notification first. `date` is day-level, so same-day notices would
+ * otherwise fall back to whatever order the database happened to return; the
+ * `created_at` the table already records breaks the tie. A notice created in
+ * this session has no `created_at` yet and sorts to the top, which is exactly
+ * where it belongs.
+ */
+const byNewestFirst = (a: AppNotification, b: AppNotification) =>
+  b.date.localeCompare(a.date) || (b.createdAt ?? "￿").localeCompare(a.createdAt ?? "￿");
+
+/**
  * Status transitions the owner is told about, and how each reads in the feed.
  * `completed` is deliberately absent: completeBooking raises its own notices,
  * because it also has the derived service record to announce.
@@ -407,8 +444,16 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         persisted.current = garage;
         setState(garage);
+        // A failed read here used to be indistinguishable from "never chose a
+        // vehicle", silently dropping the user back to their first car.
+        if (selection.error) {
+          console.error("[AutoCare] selected vehicle read failed", selection.error);
+        }
         // Restore the last selection when it still exists, else the first vehicle.
-        const remembered = selection.data?.selected_vehicle_id ?? null;
+        // The device mirror covers the case where the remote row is missing or
+        // unreadable — losing the selection on every refresh is worse than
+        // trusting a value this browser wrote itself.
+        const remembered = selection.data?.selected_vehicle_id ?? readSelectionMirror(userId);
         const exists = garage.vehicles.some((v) => v.id === remembered);
         setSelectedVehicleId(exists ? remembered : (garage.vehicles[0]?.id ?? null));
       } catch (err) {
@@ -445,13 +490,22 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated || !userId) return;
+    // Mirrored immediately and synchronously: a refresh moments after switching
+    // vehicles must not land back on the first car just because the debounced
+    // network write had not fired yet, or failed silently.
+    writeSelectionMirror(userId, selectedVehicleId);
     const timer = setTimeout(() => {
-      void supabase
-        .from("garage_state")
-        .upsert(
-          { user_id: userId, selected_vehicle_id: selectedVehicleId },
-          { onConflict: "user_id" },
-        );
+      void (async () => {
+        const { error } = await supabase
+          .from("garage_state")
+          .upsert(
+            { user_id: userId, selected_vehicle_id: selectedVehicleId },
+            { onConflict: "user_id" },
+          );
+        // Not surfaced to the user — the mirror already kept the selection —
+        // but no longer swallowed, so a failing write is diagnosable.
+        if (error) console.error("[AutoCare] selected vehicle write failed", error);
+      })();
     }, 500);
     return () => clearTimeout(timer);
   }, [selectedVehicleId, hydrated, userId]);
@@ -528,7 +582,7 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
       activity: scoped(state.activity).sort((a, b) => b.date.localeCompare(a.date)),
       notifications: state.notifications
         .filter((n) => n.vehicleId === null || n.vehicleId === vid)
-        .sort((a, b) => b.date.localeCompare(a.date)),
+        .sort(byNewestFirst),
 
       addVehicle: (v) => {
         const id = uid("v");
