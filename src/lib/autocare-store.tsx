@@ -264,9 +264,31 @@ export function computeHealth(
     return { name, score: value, status: statusFromScore(value) };
   };
 
+  /**
+   * The headline badge reads "Service Overdue", so it has to mean exactly that:
+   * a maintenance item is past its due date or mileage.
+   *
+   * Deriving it from the composite score instead made it lie. A vehicle with no
+   * maintenance scheduled still scores 0 for documents and 0 for service
+   * history, which drops the total below the "overdue" threshold — so the
+   * dashboard claimed "Service Overdue" directly above "No maintenance
+   * scheduled — you're all caught up." The score itself is unchanged and still
+   * drives the number, the meter and the breakdown; only what the badge claims
+   * is corrected.
+   *
+   * Everything else that merely warrants a look — a service coming up, an
+   * expired or expiring document, or a low score from missing documents and
+   * history — reads as "Attention Needed" rather than overdue.
+   */
+  const status: HealthStatus = due.length
+    ? "overdue"
+    : soon.length || expiredDocs.length || expiringDocs.length || statusFromScore(score) !== "good"
+      ? "attention"
+      : "good";
+
   return {
     score,
-    status: statusFromScore(score),
+    status,
     rows: [
       {
         label: "Maintenance status",
