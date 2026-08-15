@@ -9,36 +9,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useAutoCare } from "@/lib/autocare-store";
+import { PAST_SLOT, SLOT_TAKEN, useAutoCare } from "@/lib/autocare-store";
 import {
-  formatDate,
-  formatShortDate,
-  isPastSlot,
-  toISODate,
-  todayISO,
-  type Booking,
-} from "@/lib/autocare-data";
+  bookingDays,
+  formatTimeLabel,
+  isDayAvailable,
+  isSlotAvailable,
+} from "@/lib/booking-availability";
+import { formatDate, formatShortDate, type Booking } from "@/lib/autocare-data";
 import { cn } from "@/lib/utils";
 
-/** Deterministic pseudo-availability, matching the booking flow. */
-function hash(str: string) {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 9973;
-  return h;
-}
-
-function nextDays(count: number) {
-  const out: string[] = [];
-  const d = new Date(`${todayISO()}T00:00:00`);
-  for (let i = 1; i <= count; i++) {
-    const n = new Date(d);
-    n.setDate(d.getDate() + i);
-    out.push(toISODate(n));
-  }
-  return out;
-}
-
-/** Pick a new date and time for an existing pending/confirmed booking. */
+/**
+ * Pick a new date and time for an existing pending/confirmed booking.
+ *
+ * Availability comes from the shared booking-availability module, the same
+ * source the booking flow's date/time step reads, so a slot offered in one
+ * dialog is offered in the other. This file previously carried its own copy of
+ * the hash and day-window logic, which had already drifted.
+ */
 export function RescheduleDialog({
   booking,
   onOpenChange,
@@ -49,6 +37,8 @@ export function RescheduleDialog({
   const { providers, rescheduleBooking } = useAutoCare();
   const [date, setDate] = useState<string | undefined>();
   const [time, setTime] = useState<string | undefined>();
+  /** Blocks a second submit while the new slot is being claimed. */
+  const [moving, setMoving] = useState(false);
 
   useEffect(() => {
     setDate(undefined);
@@ -57,13 +47,11 @@ export function RescheduleDialog({
 
   // Deliberately not memoised: this dialog stays mounted, and a cached day list
   // would still be offering yesterday's dates in a tab left open overnight.
-  const days = nextDays(12);
+  const days = bookingDays();
   const provider = providers.find((p) => p.id === booking?.providerId);
 
-  const dayAvailable = (d: string) =>
-    !!provider && !isPastSlot(d) && hash(provider.id + d) % 5 !== 0;
-  const slotAvailable = (d: string, t: string) =>
-    !!provider && !isPastSlot(d, t) && hash(provider.id + d + t) % 4 !== 0;
+  const dayAvailable = (d: string) => isDayAvailable(provider, d);
+  const slotAvailable = (d: string, t: string) => isSlotAvailable(provider, d, t);
 
   return (
     <Dialog open={!!booking} onOpenChange={onOpenChange}>
@@ -72,7 +60,7 @@ export function RescheduleDialog({
           <DialogTitle>Reschedule booking</DialogTitle>
           <DialogDescription>
             {booking
-              ? `${booking.service} · currently ${formatDate(booking.date)} at ${booking.time}`
+              ? `${booking.service} · currently ${formatDate(booking.date)} at ${formatTimeLabel(booking.time)}`
               : ""}
           </DialogDescription>
         </DialogHeader>
@@ -119,6 +107,8 @@ export function RescheduleDialog({
                     <button
                       key={t}
                       disabled={!avail}
+                      // The 24-hour value is what gets selected, checked for
+                      // availability and written; only the label is formatted.
                       onClick={() => setTime(t)}
                       className={cn(
                         "min-h-11 rounded-xl border text-sm",
@@ -128,7 +118,7 @@ export function RescheduleDialog({
                           : "border-border bg-surface",
                       )}
                     >
-                      {t}
+                      {formatTimeLabel(t)}
                     </button>
                   );
                 })}
@@ -144,23 +134,39 @@ export function RescheduleDialog({
             Keep current time
           </Button>
           <Button
-            disabled={!date || !time}
-            onClick={() => {
-              if (!booking || !date || !time) return;
+            disabled={!date || !time || moving}
+            aria-busy={moving}
+            onClick={async () => {
+              if (!booking || !date || !time || moving) return;
+              setMoving(true);
               try {
-                rescheduleBooking(booking.id, date, time);
-              } catch {
-                // The booking keeps its original slot.
-                setDate(undefined);
+                await rescheduleBooking(booking.id, date, time);
+              } catch (err) {
+                // The booking keeps its original slot. Stay open so the user can
+                // pick again against freshly evaluated availability.
+                const reason = err instanceof Error ? err.message : "";
                 setTime(undefined);
-                toast.error("That appointment time has already passed", {
-                  description: "Please choose a later date and time.",
-                });
+                if (reason === SLOT_TAKEN) {
+                  toast.error("That time slot was just booked", {
+                    description: "Please choose another time.",
+                  });
+                } else if (reason === PAST_SLOT) {
+                  setDate(undefined);
+                  toast.error("That appointment time has already passed", {
+                    description: "Please choose a later date and time.",
+                  });
+                } else {
+                  toast.error("We couldn't reschedule your booking", {
+                    description: "Check your connection and try again.",
+                  });
+                }
                 return;
+              } finally {
+                setMoving(false);
               }
               onOpenChange(false);
               toast.success("Booking rescheduled", {
-                description: `${formatDate(date)} at ${time}`,
+                description: `${formatDate(date)} at ${formatTimeLabel(time)}`,
               });
             }}
           >

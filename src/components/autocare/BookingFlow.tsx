@@ -12,16 +12,15 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Panel, StatusBadge } from "@/components/autocare/ui";
-import { useAutoCare } from "@/lib/autocare-store";
+import { BookingDateTime } from "@/components/autocare/BookingDateTime";
+import { PAST_SLOT, SLOT_TAKEN, useAutoCare } from "@/lib/autocare-store";
+import { formatTimeLabel, isSlotAvailable } from "@/lib/booking-availability";
 import {
   bookingStatusMeta,
   formatDate,
-  formatShortDate,
-  isPastSlot,
+  formatLongDate,
   naira,
   serviceCatalog,
-  toISODate,
-  todayISO,
   vehicleLabel,
   type Booking,
 } from "@/lib/autocare-data";
@@ -32,17 +31,6 @@ function hash(str: string) {
   let h = 0;
   for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 9973;
   return h;
-}
-
-function nextDays(count: number) {
-  const out: string[] = [];
-  const d = new Date(`${todayISO()}T00:00:00`);
-  for (let i = 1; i <= count; i++) {
-    const n = new Date(d);
-    n.setDate(d.getDate() + i);
-    out.push(toISODate(n));
-  }
-  return out;
 }
 
 export interface BookingFlowPreset {
@@ -62,7 +50,17 @@ export function BookingFlow({
   onOpenChange: (open: boolean) => void;
   preset?: BookingFlowPreset;
 }) {
-  const { providers, vehicles, selectedVehicleId, createBooking, selectVehicle } = useAutoCare();
+  const {
+    providers,
+    providersLoading,
+    providersError,
+    retryProviders,
+    state,
+    vehicles,
+    selectedVehicleId,
+    createBooking,
+    selectVehicle,
+  } = useAutoCare();
   const [step, setStep] = useState(0);
   const [providerId, setProviderId] = useState<string | undefined>();
   const [service, setService] = useState<string | undefined>();
@@ -71,6 +69,8 @@ export function BookingFlow({
   const [time, setTime] = useState<string | undefined>();
   const [notes, setNotes] = useState("");
   const [created, setCreated] = useState<Booking | null>(null);
+  /** Blocks a second confirm while the slot is being claimed in the database. */
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -82,6 +82,7 @@ export function BookingFlow({
     setTime(undefined);
     setNotes("");
     setCreated(null);
+    setSubmitting(false);
   }, [open, preset?.providerId, preset?.service, selectedVehicleId, vehicles]);
 
   const provider = providers.find((p) => p.id === providerId);
@@ -100,27 +101,60 @@ export function BookingFlow({
     );
   }, [providers, preset?.service]);
 
-  // Deliberately not memoised: this dialog stays mounted, and a cached day list
-  // would still be offering yesterday's dates in a tab left open overnight.
-  const days = nextDays(12);
-  const dayAvailable = (d: string) =>
-    !!provider && !isPastSlot(d) && hash(provider.id + d) % 5 !== 0;
-  const slotAvailable = (d: string, t: string) =>
-    !!provider && !isPastSlot(d, t) && hash(provider.id + d + t) % 4 !== 0;
-
   const estimate = useMemo(() => {
     if (!provider || !service) return undefined;
     const low = Number(provider.priceRange.replace(/[^\d–-]/g, "").split(/[–-]/)[0]) || 20000;
     return low + (hash(service) % 6) * 5000;
   }, [provider, service]);
 
-  const canContinue = [!!providerId, !!service, !!vehicleId, !!date && !!time, true, true][step];
+  const canContinue = [
+    !!providerId,
+    !!service,
+    !!vehicleId,
+    // Not just "something is selected" — the slot has to still be bookable.
+    !!date && !!time && isSlotAvailable(provider, date, time),
+    true,
+    true,
+  ][step];
 
-  const submit = () => {
+  const submit = async () => {
+    if (submitting) return;
     if (!providerId || !service || !vehicleId || !date || !time) return;
+
+    // Re-check the slot at the moment of booking. The dialog can sit open long
+    // enough for the chosen time to pass or the day to roll over, so the slot
+    // that was offered may no longer be bookable.
+    if (!isSlotAvailable(provider, date, time)) {
+      setTime(undefined);
+      setStep(3);
+      toast.error("That appointment time is no longer available", {
+        description: "Please choose another time.",
+      });
+      return;
+    }
+
+    // A clash with one of this owner's own bookings is something we can see;
+    // another customer's booking is not visible to us under RLS.
+    const clash = state.bookings.some(
+      (b) =>
+        b.providerId === providerId &&
+        b.date === date &&
+        b.time === time &&
+        b.status !== "cancelled",
+    );
+    if (clash) {
+      setTime(undefined);
+      setStep(3);
+      toast.error("You already have a booking at that time", {
+        description: "Choose a different time for this service.",
+      });
+      return;
+    }
+
     let booking: Booking;
+    setSubmitting(true);
     try {
-      booking = createBooking({
+      booking = await createBooking({
         vehicleId,
         providerId,
         service,
@@ -130,15 +164,30 @@ export function BookingFlow({
         notes: notes.trim() || undefined,
         maintenanceId: preset?.maintenanceId,
       });
-    } catch {
-      // No booking is created — send the user back to pick a live slot.
-      setDate(undefined);
+    } catch (err) {
+      // Nothing was created. Keep the user in the flow, on the step where they
+      // can pick again, with the dead selection cleared so the slot list
+      // re-evaluates against current availability.
+      const reason = err instanceof Error ? err.message : "";
       setTime(undefined);
       setStep(3);
-      toast.error("That appointment time has already passed", {
-        description: "Please choose a later date and time.",
-      });
+      if (reason === SLOT_TAKEN) {
+        toast.error("That time slot was just booked", {
+          description: "Please choose another time.",
+        });
+      } else if (reason === PAST_SLOT) {
+        setDate(undefined);
+        toast.error("That appointment time has already passed", {
+          description: "Please choose a later date and time.",
+        });
+      } else {
+        toast.error("We couldn't complete your booking", {
+          description: "Check your connection and try again.",
+        });
+      }
       return;
+    } finally {
+      setSubmitting(false);
     }
     // Keep the whole app on the vehicle that was just booked, so the booking,
     // activity and (later) verified record are visible where the user expects them.
@@ -149,7 +198,13 @@ export function BookingFlow({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto sm:w-full">
+      <DialogContent
+        className={cn(
+          "max-h-[88vh] w-[calc(100vw-1.5rem)] overflow-y-auto sm:w-full",
+          // The date/time step needs room for a calendar beside the slot list.
+          !created && step === 3 ? "max-w-3xl" : "max-w-lg",
+        )}
+      >
         {created ? (
           <>
             <DialogHeader>
@@ -168,8 +223,8 @@ export function BookingFlow({
                   ["Provider", provider?.name ?? "—"],
                   ["Vehicle", vehicle ? vehicleLabel(vehicle) : "—"],
                   ["Service", created.service],
-                  ["Date", formatDate(created.date)],
-                  ["Time", created.time],
+                  ["Date", formatLongDate(created.date)],
+                  ["Time", formatTimeLabel(created.time)],
                   ["Location", provider?.address ?? "—"],
                   [
                     "Estimated price",
@@ -293,71 +348,20 @@ export function BookingFlow({
                 </div>
               )}
 
-              {step === 3 && provider && (
-                <div className="space-y-4">
-                  <div>
-                    <p className="mb-2 text-xs font-medium text-muted-foreground">
-                      Available dates
-                    </p>
-                    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-                      {days.map((d) => {
-                        const avail = dayAvailable(d);
-                        return (
-                          <button
-                            key={d}
-                            disabled={!avail}
-                            onClick={() => {
-                              setDate(d);
-                              setTime(undefined);
-                            }}
-                            className={cn(
-                              "min-h-16 w-20 shrink-0 rounded-xl border px-2 py-2 text-center text-xs",
-                              !avail && "cursor-not-allowed opacity-40",
-                              d === date
-                                ? "border-primary bg-primary/10 text-primary"
-                                : "border-border bg-surface",
-                            )}
-                          >
-                            <span className="block">{formatShortDate(d).split(",")[0]}</span>
-                            <span className="block text-sm font-semibold">
-                              {formatShortDate(d).split(", ")[1]}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  {date ? (
-                    <div>
-                      <p className="mb-2 text-xs font-medium text-muted-foreground">Time slots</p>
-                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                        {provider.slots.map((t) => {
-                          const avail = slotAvailable(date, t);
-                          return (
-                            <button
-                              key={t}
-                              disabled={!avail}
-                              onClick={() => setTime(t)}
-                              className={cn(
-                                "min-h-11 rounded-xl border text-sm",
-                                !avail && "cursor-not-allowed line-through opacity-40",
-                                t === time
-                                  ? "border-primary bg-primary/10 text-primary"
-                                  : "border-border bg-surface",
-                              )}
-                            >
-                              {t}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      Pick a date to see available times.
-                    </p>
-                  )}
-                </div>
+              {step === 3 && (
+                <BookingDateTime
+                  provider={provider}
+                  date={date}
+                  time={time}
+                  onSelectDate={(d) => {
+                    setDate(d);
+                    setTime(undefined);
+                  }}
+                  onSelectTime={setTime}
+                  loading={providersLoading}
+                  error={providersError}
+                  onRetry={retryProviders}
+                />
               )}
 
               {step === 4 && (
@@ -406,19 +410,33 @@ export function BookingFlow({
               )}
             </div>
 
-            <DialogFooter className="gap-2 sm:justify-between">
+            {/* Sticks to the bottom of the scrolling dialog so Continue stays
+                reachable on a phone without scrolling back past the slots. */}
+            <DialogFooter className="sticky bottom-0 z-10 -mx-6 -mb-6 gap-2 border-t border-border bg-background px-6 py-3 sm:justify-between">
               <Button
                 variant="ghost"
+                className="min-h-11"
                 onClick={() => (step === 0 ? onOpenChange(false) : setStep((s) => s - 1))}
               >
                 <ChevronLeft /> {step === 0 ? "Cancel" : "Back"}
               </Button>
               {step < steps.length - 1 ? (
-                <Button disabled={!canContinue} onClick={() => setStep((s) => s + 1)}>
+                <Button
+                  className="min-h-11"
+                  disabled={!canContinue}
+                  onClick={() => setStep((s) => s + 1)}
+                >
                   Continue
                 </Button>
               ) : (
-                <Button onClick={submit}>Confirm booking</Button>
+                <Button
+                  className="min-h-11"
+                  disabled={submitting}
+                  aria-busy={submitting}
+                  onClick={() => void submit()}
+                >
+                  {submitting ? "Confirming…" : "Confirm booking"}
+                </Button>
               )}
             </DialogFooter>
           </>
@@ -451,8 +469,8 @@ function BookingSummary({
     ["Vehicle", vehicle ?? "—"],
     ["Provider", provider ?? "—"],
     ["Service", service ?? "—"],
-    ["Date", date ? formatDate(date) : "—"],
-    ["Time", time ?? "—"],
+    ["Date", date ? formatLongDate(date) : "—"],
+    ["Time", time ? formatTimeLabel(time) : "—"],
     ["Location", address ?? "—"],
     ["Estimated price", estimate ? `${naira(estimate)} est.` : "On inspection"],
   ];

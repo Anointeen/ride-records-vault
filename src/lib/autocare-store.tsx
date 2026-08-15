@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import {
   daysUntil,
   formatDate,
+  bookingReference,
   isPastSlot,
   providers as fallbackProviders,
   toISODate,
@@ -31,12 +32,14 @@ import {
   type VehicleDocument,
 } from "@/lib/autocare-data";
 import {
+  bookingTo,
   emptyState,
   loadGarage,
   loadProviders,
   syncGarage,
   type AutoCareState as SyncState,
 } from "@/lib/autocare-sync";
+import { formatTimeLabel } from "@/lib/booking-availability";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 
@@ -52,6 +55,40 @@ const uid = (_prefix?: string) =>
 
 /** Thrown by createBooking/rescheduleBooking when the slot has already passed. */
 export const PAST_SLOT = "PAST_SLOT";
+
+/**
+ * Thrown when PostgreSQL rejects a booking because another active booking
+ * already holds that provider/date/time — the `bookings_active_slot_idx`
+ * partial unique index. This is the race the client-side availability check
+ * cannot cover, so the database has the final say.
+ */
+export const SLOT_TAKEN = "SLOT_TAKEN";
+
+/** PostgreSQL unique_violation. */
+const UNIQUE_VIOLATION = "23505";
+
+/** The unique index guarding booking references. */
+const REFERENCE_INDEX = "bookings_reference_key";
+
+/** How many fresh references to try before giving up on a booking. */
+const REFERENCE_ATTEMPTS = 5;
+
+type DbError = { code?: string; message?: string; details?: string } | null;
+
+const violationText = (error: DbError) => `${error?.message ?? ""} ${error?.details ?? ""}`;
+
+/**
+ * Two different unique indexes now sit on bookings, and both report 23505. A
+ * reference clash is an internal retry; a slot clash is a real conflict the user
+ * has to resolve, so they must never be confused. Anything unique-violating that
+ * is not the reference index is treated as the slot, preserving the previous
+ * behaviour for callers.
+ */
+const isReferenceCollision = (error: DbError) =>
+  !!error && error.code === UNIQUE_VIOLATION && violationText(error).includes(REFERENCE_INDEX);
+
+const isSlotCollision = (error: DbError) =>
+  !!error && error.code === UNIQUE_VIOLATION && !violationText(error).includes(REFERENCE_INDEX);
 
 export type MaintenanceBucket = "due" | "soon" | "upcoming";
 
@@ -238,6 +275,11 @@ interface AutoCareContextValue {
   retryLoad: () => void;
   state: AutoCareState;
   providers: Provider[];
+  /** True while the workshop directory (and therefore its slots) is loading. */
+  providersLoading: boolean;
+  /** Set when the directory could not be loaded at all. */
+  providersError: string | null;
+  retryProviders: () => void;
   vehicles: Vehicle[];
   vehicle: Vehicle | null;
   selectedVehicleId: string | null;
@@ -263,10 +305,12 @@ interface AutoCareContextValue {
   addFuel: (f: Omit<FuelLog, "id">) => void;
   addExpense: (e: Omit<Expense, "id">) => void;
   addDocument: (d: Omit<VehicleDocument, "id">) => void;
-  createBooking: (b: Omit<Booking, "id" | "ref" | "status" | "createdAt">) => Booking;
-  setBookingStatus: (id: string, status: BookingStatus) => void;
-  rescheduleBooking: (id: string, date: string, time: string) => void;
-  completeBooking: (id: string) => void;
+  /** Claims the slot in the database before it enters local state. */
+  createBooking: (b: Omit<Booking, "id" | "ref" | "status" | "createdAt">) => Promise<Booking>;
+  /** Writes the status to the database before local state moves. */
+  setBookingStatus: (id: string, status: BookingStatus) => Promise<void>;
+  rescheduleBooking: (id: string, date: string, time: string) => Promise<void>;
+  completeBooking: (id: string) => Promise<void>;
   createShareLink: (vehicleId: string) => string;
   revokeShareLink: (vehicleId: string) => void;
 }
@@ -278,6 +322,10 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
   const userId = user?.id ?? null;
   const [state, setState] = useState<AutoCareState>(emptyState);
   const [providerList, setProviderList] = useState<Provider[]>([]);
+  const [providersLoading, setProvidersLoading] = useState(true);
+  const [providersError, setProvidersError] = useState<string | null>(null);
+  /** Bumped by "Try again" to re-request the workshop directory. */
+  const [providerAttempt, setProviderAttempt] = useState(0);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -288,20 +336,30 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
   const persisted = useRef<AutoCareState>(emptyState);
 
   // The workshop directory is public data, shared by signed-in and anonymous views.
+  // Its load state is exposed because the booking flow's appointment slots come
+  // from these rows — a failure there has to be visible and retryable, not
+  // silently replaced by the offline fallback list.
   useEffect(() => {
     let active = true;
+    setProvidersLoading(true);
+    setProvidersError(null);
     void (async () => {
       try {
         const list = await loadProviders();
-        if (active && list.length) setProviderList(list);
-      } catch {
-        if (active) setProviderList([]);
+        if (!active) return;
+        if (list.length) setProviderList(list);
+      } catch (err) {
+        if (!active) return;
+        console.error("[AutoCare] workshop directory load failed", err);
+        setProvidersError("We couldn't load workshop availability.");
+      } finally {
+        if (active) setProvidersLoading(false);
       }
     })();
     return () => {
       active = false;
     };
-  }, []);
+  }, [providerAttempt]);
 
   // Each signed-in user reads only their own rows (RLS scopes every table to
   // auth.uid()), so signed-out visitors never see another account's garage.
@@ -394,10 +452,38 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
     activity: [{ id: uid("a"), vehicleId, label, detail, date: todayISO() }, ...s.activity],
   });
 
+  /** Prepends a notification, matching the shape the feed already stores. */
+  const pushNotification = (
+    s: AutoCareState,
+    n: Omit<AppNotification, "id" | "date">,
+  ): AutoCareState => ({
+    ...s,
+    notifications: [{ ...n, id: uid("n"), date: todayISO() }, ...s.notifications],
+  });
+
+  /** Body shared by the booking lifecycle notices. */
+  const bookingNoticeBody = (providerName: string, date: string, time: string, ref: string) =>
+    `${providerName} · ${formatDate(date)}, ${formatTimeLabel(time)}. Reference ${ref}.`;
+
   const value = useMemo<AutoCareContextValue>(() => {
     const vid = vehicle?.id ?? "";
     const scoped = <T extends { vehicleId: string }>(items: T[]) =>
       items.filter((i) => i.vehicleId === vid);
+
+    /**
+     * Single place a booking's status reaches Postgres. Throws on failure so the
+     * caller never advances local state past what the database accepted, and
+     * maps a slot collision to the same typed error the booking dialogs handle.
+     */
+    const writeBookingStatus = async (id: string, status: BookingStatus) => {
+      if (!userId) throw new Error("Not signed in");
+      const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
+      if (error) {
+        if (isSlotCollision(error)) throw new Error(SLOT_TAKEN);
+        console.error("[AutoCare] booking status update failed", error);
+        throw error;
+      }
+    };
 
     return {
       hydrated,
@@ -406,6 +492,9 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
 
       state,
       providers: providerList.length ? providerList : fallbackProviders,
+      providersLoading,
+      providersError,
+      retryProviders: () => setProviderAttempt((n) => n + 1),
       vehicles: state.vehicles,
       vehicle,
       selectedVehicleId: vehicle?.id ?? null,
@@ -556,18 +645,47 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
       addDocument: (d) =>
         patch((s) => ({ ...s, documents: [...s.documents, { ...d, id: uid("d") }] })),
 
-      createBooking: (b) => {
+      createBooking: async (b) => {
         // Final guard before the booking enters state and is persisted. The
         // dialogs disable past slots, but they memoise their day list on mount,
         // so a tab left open overnight can still offer a slot that has passed.
         if (isPastSlot(b.date, b.time)) throw new Error(PAST_SLOT);
-        const booking: Booking = {
+        if (!userId) throw new Error("Not signed in");
+
+        const id = uid("b");
+        let booking: Booking = {
           ...b,
-          id: uid("b"),
-          ref: `AC-${Math.floor(1000 + Math.random() * 8999)}`,
+          id,
+          ref: bookingReference(),
           status: "pending",
           createdAt: todayISO(),
         };
+
+        // Written straight through rather than waiting for the debounced batch:
+        // the slot has to be claimed in Postgres before the UI can tell the user
+        // it is theirs. The later batch upsert re-sends this same row by id,
+        // which resolves to a no-op update and cannot trip the slot index.
+        //
+        // A reference clash is vanishingly unlikely but the database, not the
+        // generator, is what guarantees uniqueness — so mint a fresh reference
+        // and try again. The slot check comes first: a taken slot must surface
+        // as SLOT_TAKEN, never be mistaken for a reference retry.
+        for (let attempt = 1; ; attempt++) {
+          // `as never` matches how the sync layer feeds these row maps to
+          // supabase-js; the mapping itself is what guarantees the shape.
+          const { error } = await supabase
+            .from("bookings")
+            .insert(bookingTo(booking, userId) as never);
+          if (!error) break;
+          if (isSlotCollision(error)) throw new Error(SLOT_TAKEN);
+          if (isReferenceCollision(error) && attempt < REFERENCE_ATTEMPTS) {
+            booking = { ...booking, ref: bookingReference() };
+            continue;
+          }
+          console.error("[AutoCare] booking insert failed", error);
+          throw error;
+        }
+
         const provider = providerList.find((p) => p.id === b.providerId);
         patch((s) =>
           pushActivity(
@@ -594,18 +712,92 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
         return booking;
       },
 
-      setBookingStatus: (id, status) =>
-        patch((s) => ({
-          ...s,
-          bookings: s.bookings.map((b) => (b.id === id ? { ...b, status } : b)),
-        })),
+      /**
+       * Status decides whether a booking still holds its slot, so it is written
+       * through to Postgres before local state moves. Cancelling or completing
+       * only in memory would leave the row active in the database, keeping the
+       * slot locked against everyone — including the owner rebooking it.
+       */
+      setBookingStatus: async (id, status) => {
+        await writeBookingStatus(id, status);
+        patch((s) => {
+          const previous = s.bookings.find((b) => b.id === id);
+          const bookings = s.bookings.map((b) => (b.id === id ? { ...b, status } : b));
 
-      rescheduleBooking: (id, date, time) => {
+          // Only a cancellation is a lifecycle event worth notifying about, and
+          // only the first one — re-cancelling an already-cancelled booking must
+          // not stack up duplicate notices.
+          if (status !== "cancelled" || !previous || previous.status === "cancelled") {
+            return { ...s, bookings };
+          }
+
+          const provider = providerList.find((p) => p.id === previous.providerId);
+          const providerName = provider?.name ?? "Provider";
+          return pushActivity(
+            pushNotification(
+              { ...s, bookings },
+              {
+                vehicleId: previous.vehicleId,
+                title: "Booking cancelled",
+                body: bookingNoticeBody(providerName, previous.date, previous.time, previous.ref),
+                tone: "attention" as HealthStatus,
+              },
+            ),
+            previous.vehicleId,
+            `Booking cancelled — ${previous.service}`,
+            providerName,
+          );
+        });
+      },
+
+      /**
+       * Moving a booking claims the new slot, so it goes through the database
+       * first for the same reason a new booking does. Rescheduling onto the slot
+       * the booking already holds is not a conflict — the index entry belongs to
+       * that same row.
+       */
+      rescheduleBooking: async (id, date, time) => {
         if (isPastSlot(date, time)) throw new Error(PAST_SLOT);
-        patch((s) => ({
-          ...s,
-          bookings: s.bookings.map((b) => (b.id === id ? { ...b, date, time } : b)),
-        }));
+        if (!userId) throw new Error("Not signed in");
+
+        const { error } = await supabase
+          .from("bookings")
+          .update({ booking_date: date, booking_time: time })
+          .eq("id", id);
+        if (error) {
+          if (isSlotCollision(error)) throw new Error(SLOT_TAKEN);
+          console.error("[AutoCare] booking reschedule failed", error);
+          throw error;
+        }
+
+        patch((s) => {
+          const previous = s.bookings.find((b) => b.id === id);
+          const bookings = s.bookings.map((b) => (b.id === id ? { ...b, date, time } : b));
+
+          // Moving a booking onto the slot it already holds is a no-op, so it
+          // should not read as a reschedule in the feed.
+          if (!previous || (previous.date === date && previous.time === time)) {
+            return { ...s, bookings };
+          }
+
+          const provider = providerList.find((p) => p.id === previous.providerId);
+          const providerName = provider?.name ?? "Provider";
+          return pushActivity(
+            pushNotification(
+              { ...s, bookings },
+              {
+                vehicleId: previous.vehicleId,
+                title: "Booking rescheduled",
+                // The new slot, with the reference deliberately unchanged.
+                body: bookingNoticeBody(providerName, date, time, previous.ref),
+                tone: "attention" as HealthStatus,
+              },
+            ),
+            previous.vehicleId,
+            `Booking rescheduled — ${previous.service}`,
+            providerName,
+          );
+        });
       },
 
       /**
@@ -616,8 +808,17 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
        * it cannot establish verification — RLS also rejects a customer-written
        * 'verified' row. Verified records require an authorised provider-side
        * confirmation, which does not exist yet.
+       *
+       * Completing releases the slot, so the status reaches Postgres first. The
+       * records this derives — service record, expense, notification, activity —
+       * hold no slot and keep using the batched sync.
        */
-      completeBooking: (id) =>
+      completeBooking: async (id) => {
+        // Deliberately no pre-await read of local state: that would be a stale
+        // snapshot. The database write is idempotent, and the patch below
+        // re-checks against fresh state before deriving anything.
+        await writeBookingStatus(id, "completed");
+
         patch((s) => {
           const booking = s.bookings.find((b) => b.id === id);
           if (!booking || booking.status === "completed") return s;
@@ -694,7 +895,8 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
             `Service completed — ${booking.service}`,
             provider?.name ?? "AutoCare marketplace",
           );
-        }),
+        });
+      },
 
       createShareLink: (vehicleId) => {
         const token = uid().replace(/-/g, "").slice(0, 24);
@@ -709,7 +911,19 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           return { ...s, shares };
         }),
     };
-  }, [state, vehicle, hydrated, loadError, providerList, patch]);
+  }, [
+    state,
+    vehicle,
+    hydrated,
+    loadError,
+    providerList,
+    providersLoading,
+    providersError,
+    // createBooking/rescheduleBooking write directly to Supabase and close over
+    // it, so a stale value here would reject every booking as "Not signed in".
+    userId,
+    patch,
+  ]);
 
   return <AutoCareContext.Provider value={value}>{children}</AutoCareContext.Provider>;
 }

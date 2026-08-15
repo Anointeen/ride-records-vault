@@ -167,7 +167,7 @@ const providerRef = (providerId: string | undefined): string | null => {
   return null;
 };
 
-const bookingTo = (b: Booking, userId: string): Row => ({
+export const bookingTo = (b: Booking, userId: string): Row => ({
   id: b.id,
   user_id: userId,
   vehicle_id: b.vehicleId,
@@ -438,6 +438,22 @@ const SPECS = [
 const key = (row: Row) => JSON.stringify(row);
 
 /**
+ * Raised when one or more tables could not be persisted. Carries only the table
+ * names — never the underlying Postgres text — so it is safe to log or inspect.
+ * The tables that did save stay saved; this is failure isolation, not a
+ * transaction.
+ */
+export class SyncFailure extends Error {
+  readonly tables: string[];
+
+  constructor(tables: string[]) {
+    super(`Could not save: ${tables.join(", ")}`);
+    this.name = "SyncFailure";
+    this.tables = tables;
+  }
+}
+
+/**
  * Diffs the previous persisted snapshot against the current state and writes
  * only what changed. Deletes run child-first so foreign keys stay valid.
  */
@@ -480,6 +496,21 @@ export async function syncGarage(
     if (removed.length) deletions.push({ table: spec.table, ids: removed });
   }
 
+  // Every operation below is attempted even if an earlier one fails, so one
+  // unhealthy table cannot stop unrelated tables from being saved. Order is
+  // still honoured for the dependencies that are real — parents before children
+  // on write, children before parents on delete — but a failure there can only
+  // produce another Postgres error (a foreign key violation), never a corrupt
+  // write, because the database enforces those invariants itself.
+  const failed: string[] = [];
+  const record = (table: string, operation: "write" | "delete", error: unknown) => {
+    // Logged with the underlying error for diagnosis; callers only ever surface
+    // the app's friendly message.
+    console.error(`[AutoCare] sync ${operation} failed for ${table}`, error);
+    const label = `${table} (${operation})`;
+    if (!failed.includes(label)) failed.push(label);
+  };
+
   // Passport share links (keyed by vehicle, not by id). Revocations run before
   // the table deletions below so a deleted vehicle has no share row pointing at it.
   const prevShares = prev.shares ?? {};
@@ -487,7 +518,7 @@ export async function syncGarage(
   const revoked = Object.keys(prevShares).filter((v) => !nextShares[v]);
   if (revoked.length) {
     const { error } = await supabase.from("vehicle_shares").delete().in("vehicle_id", revoked);
-    if (error) throw error;
+    if (error) record("vehicle_shares", "delete", error);
   }
 
   for (const del of deletions.reverse()) {
@@ -495,7 +526,7 @@ export async function syncGarage(
       .from(del.table as never)
       .delete()
       .in("id", del.ids);
-    if (error) throw error;
+    if (error) record(del.table, "delete", error);
   }
 
   for (const write of writes) {
@@ -505,7 +536,7 @@ export async function syncGarage(
       // left untouched instead of triggering an UPDATE that RLS would reject.
       ...(write.insertOnly ? { ignoreDuplicates: true } : {}),
     });
-    if (error) throw error;
+    if (error) record(write.table, "write", error);
   }
 
   const added = Object.entries(nextShares).filter(([v, t]) => prevShares[v] !== t);
@@ -514,6 +545,11 @@ export async function syncGarage(
       added.map(([vehicle_id, token]) => ({ user_id: userId, vehicle_id, token })),
       { onConflict: "vehicle_id" },
     );
-    if (error) throw error;
+    if (error) record("vehicle_shares", "write", error);
   }
+
+  // Reported as one failure after everything has been attempted, so the caller
+  // keeps its existing behaviour: show the friendly message and leave the
+  // persisted base untouched, which makes the next sync retry what did not land.
+  if (failed.length) throw new SyncFailure(failed);
 }

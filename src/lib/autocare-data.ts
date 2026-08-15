@@ -313,6 +313,13 @@ export const formatShortDate = (iso: string) => {
   return d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" });
 };
 
+/** "Friday 14 August" — used where a date needs to read as a sentence. */
+export const formatLongDate = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+};
+
 export const relativeDay = (iso: string, today = todayISO()) => {
   const a = new Date(`${iso}T00:00:00`).getTime();
   const b = new Date(`${today}T00:00:00`).getTime();
@@ -347,6 +354,51 @@ export function isPastSlot(date: string, time?: string, now = new Date()): boole
   if (!Number.isFinite(h)) return false;
   const slotMinutes = h * 60 + (Number.isFinite(m) ? m : 0);
   return slotMinutes < now.getHours() * 60 + now.getMinutes();
+}
+
+/* ------------------------------ booking refs ------------------------------ */
+
+/**
+ * Reference alphabet, chosen so a reference can be read down a phone without
+ * ambiguity: no I/L/O/U and no 0/1, which are the pairs people mishear or
+ * mistype. 30 symbols over 6 places is 729,000,000 combinations.
+ */
+const REFERENCE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+export const REFERENCE_LENGTH = 6;
+
+/** Shape of a reference minted by the current generator. */
+export const REFERENCE_PATTERN = new RegExp(`^AC-[${REFERENCE_ALPHABET}]{${REFERENCE_LENGTH}}$`);
+
+/**
+ * A booking reference, e.g. `AC-7K4P92`.
+ *
+ * Uses the crypto RNG where available rather than Math.random, and rejects
+ * bytes above the largest multiple of the alphabet size so every symbol is
+ * equally likely — a modulo over all 256 values would quietly favour the first
+ * 16 symbols. Uniqueness is still enforced by the database; this only makes a
+ * collision rare enough that the retry almost never runs.
+ */
+export function bookingReference(): string {
+  const size = REFERENCE_ALPHABET.length;
+  const ceiling = 256 - (256 % size);
+  const out: string[] = [];
+  const rng = typeof crypto !== "undefined" && "getRandomValues" in crypto ? crypto : null;
+
+  while (out.length < REFERENCE_LENGTH) {
+    if (rng) {
+      const bytes = new Uint8Array(REFERENCE_LENGTH);
+      rng.getRandomValues(bytes);
+      for (const byte of bytes) {
+        if (out.length === REFERENCE_LENGTH) break;
+        if (byte >= ceiling) continue;
+        out.push(REFERENCE_ALPHABET[byte % size]!);
+      }
+    } else {
+      out.push(REFERENCE_ALPHABET[Math.floor(Math.random() * size)]!);
+    }
+  }
+  return `AC-${out.join("")}`;
 }
 
 export const vehicleLabel = (v: Vehicle) => `${v.year} ${v.make} ${v.model}`;

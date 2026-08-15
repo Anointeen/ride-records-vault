@@ -15,6 +15,7 @@ import { ErrorState, Panel, PanelSkeleton } from "@/components/autocare/ui";
 import { BookingFlow } from "@/components/autocare/BookingFlow";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/autocare-data";
+import { formatTimeLabel } from "@/lib/booking-availability";
 import {
   availableDays,
   mapsDirectionsUrl,
@@ -341,7 +342,7 @@ function WorkshopDetails() {
                   key={t}
                   className="min-h-11 rounded-xl border border-border bg-surface px-2 py-2.5 text-center text-sm"
                 >
-                  {t}
+                  {formatTimeLabel(t)}
                 </li>
               ))}
             </ul>
