@@ -324,6 +324,10 @@ interface AutoCareContextValue {
   setBookingStatus: (id: string, status: BookingStatus) => Promise<void>;
   rescheduleBooking: (id: string, date: string, time: string) => Promise<void>;
   completeBooking: (id: string) => Promise<void>;
+  /** Removes one notification from the feed. Nothing else is touched. */
+  deleteNotification: (id: string) => void;
+  /** Puts a deleted notification back, for undo. */
+  restoreNotification: (n: AppNotification) => void;
   createShareLink: (vehicleId: string) => string;
   revokeShareLink: (vehicleId: string) => void;
 }
@@ -925,6 +929,26 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           );
         });
       },
+
+      /**
+       * Feed-only: the booking, service record, activity entry and vehicle a
+       * notification refers to are untouched. The row leaves Postgres through
+       * the same diff-based sync that wrote it, so no new delete path exists.
+       */
+      deleteNotification: (id) =>
+        patch((s) => ({ ...s, notifications: s.notifications.filter((n) => n.id !== id) })),
+
+      /**
+       * Undo. Re-inserted with its original id and date, so the next sync
+       * upserts the same row back rather than creating a duplicate, and the
+       * feed's date ordering is unchanged.
+       */
+      restoreNotification: (n) =>
+        patch((s) =>
+          s.notifications.some((x) => x.id === n.id)
+            ? s
+            : { ...s, notifications: [n, ...s.notifications] },
+        ),
 
       createShareLink: (vehicleId) => {
         const token = uid().replace(/-/g, "").slice(0, 24);
