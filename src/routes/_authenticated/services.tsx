@@ -33,6 +33,10 @@ import { formatTimeLabel } from "@/lib/booking-availability";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/services")({
+  // Lets other pages (the notification feed) open straight on My bookings.
+  // Anything else falls back to the default tab rather than erroring.
+  validateSearch: (search: Record<string, unknown>): { tab?: "bookings" } =>
+    search["tab"] === "bookings" ? { tab: "bookings" } : {},
   head: () => ({
     meta: [
       { title: "Services — Find Mechanics & Book Repairs | AutoCare" },
@@ -62,6 +66,7 @@ const categories = [
 ];
 
 function Services() {
+  const { tab } = Route.useSearch();
   const {
     providers,
     providersLoading,
@@ -147,7 +152,9 @@ function Services() {
       <div className="space-y-4">
         <VehicleSelector />
 
-        <Tabs defaultValue="find">
+        {/* Uncontrolled as before — the search param only chooses which tab
+            opens first, so switching tabs by hand still works normally. */}
+        <Tabs defaultValue={tab === "bookings" ? "bookings" : "find"}>
           <TabsList className="w-full justify-start">
             <TabsTrigger value="find">Find services</TabsTrigger>
             <TabsTrigger value="bookings">My bookings</TabsTrigger>

@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { BellOff } from "lucide-react";
+import type { ReactNode } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { BellOff, ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EmptyState, Panel, PanelSkeleton, StatusBadge } from "@/components/autocare/ui";
 import { useAutoCare } from "@/lib/autocare-store";
-import { formatShortDate } from "@/lib/autocare-data";
+import { formatShortDate, type AppNotification } from "@/lib/autocare-data";
 
 export const Route = createFileRoute("/_authenticated/notifications")({
   head: () => ({
@@ -24,8 +25,55 @@ export const Route = createFileRoute("/_authenticated/notifications")({
   component: Notifications,
 });
 
+/**
+ * Where a notification leads, derived only from what the feed actually stores.
+ * Notifications carry no type column, so the title is the only classifier
+ * available — and only the notices this app creates are mapped. Anything else
+ * (including reminders seeded elsewhere) returns null and stays a plain card,
+ * rather than guessing a destination that may be wrong.
+ */
+type Destination = { to: "/services"; search: { tab: "bookings" } } | { to: "/records" };
+
+function destinationFor(n: AppNotification): Destination | null {
+  // "Booking requested" / "Booking cancelled" / "Booking rescheduled"
+  if (n.title.startsWith("Booking ")) return { to: "/services", search: { tab: "bookings" } };
+  if (n.title === "Service record added") return { to: "/records" };
+  return null;
+}
+
+/**
+ * Wraps a card in a real anchor when there is somewhere to go. Enter is handled
+ * by the browser; Space is added because anchors scroll instead of activating.
+ * A notification about another vehicle also selects that vehicle, so the
+ * destination shows the car the notice is about.
+ */
+function NotificationLink({
+  destination,
+  onNavigate,
+  children,
+}: {
+  destination: Destination;
+  onNavigate: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      {...destination}
+      onClick={onNavigate}
+      onKeyDown={(e) => {
+        if (e.key !== " " && e.key !== "Spacebar") return;
+        e.preventDefault();
+        e.currentTarget.click();
+      }}
+      className="block rounded-2xl transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px [&>section]:transition-colors [&>section]:hover:border-primary/40"
+    >
+      {children}
+    </Link>
+  );
+}
+
 function Notifications() {
-  const { hydrated, notifications } = useAutoCare();
+  const { hydrated, notifications, selectVehicle } = useAutoCare();
 
   return (
     <AppShell title="Notifications" subtitle="Reminders, bookings and document alerts">
@@ -42,9 +90,10 @@ function Notifications() {
         />
       ) : (
         <ul className="space-y-3">
-          {notifications.map((n) => (
-            <li key={n.id}>
-              {/* Tighter gutters at 320–639px; the shared Panel padding returns at sm. */}
+          {notifications.map((n) => {
+            const destination = destinationFor(n);
+            const card = (
+              /* Tighter gutters at 320–639px; the shared Panel padding returns at sm. */
               <Panel className="p-3 sm:p-5">
                 {/*
                   Mobile stacks: title, body, then the date on its own row, so a
@@ -66,12 +115,38 @@ function Notifications() {
                     {formatShortDate(n.date)}
                   </time>
                 </article>
-                <div className="mt-3 flex flex-wrap">
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <StatusBadge status={n.tone} />
+                  {destination ? (
+                    <span
+                      aria-hidden
+                      className="ml-auto inline-flex items-center gap-0.5 text-[11px] font-medium text-muted-foreground"
+                    >
+                      View
+                      <ChevronRight className="size-3.5" />
+                    </span>
+                  ) : null}
                 </div>
               </Panel>
-            </li>
-          ))}
+            );
+
+            return (
+              <li key={n.id}>
+                {destination ? (
+                  <NotificationLink
+                    destination={destination}
+                    onNavigate={() => {
+                      if (n.vehicleId) selectVehicle(n.vehicleId);
+                    }}
+                  >
+                    {card}
+                  </NotificationLink>
+                ) : (
+                  card
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </AppShell>
