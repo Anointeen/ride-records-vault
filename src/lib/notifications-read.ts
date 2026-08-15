@@ -37,15 +37,19 @@ function writeSeen(userId: string | null | undefined, ids: string[]) {
  * Counts notifications this user has not seen, and marks everything currently
  * in the feed as seen while `viewing` is true.
  *
- * Only ids still present in the feed are stored, so the entry cannot grow
- * without bound as old notifications disappear.
- *
+ * @param ids the notifications on screen — scoped to the selected vehicle, and
+ *   what the returned count is measured over.
  * @param viewing true while the notifications page is open.
+ * @param knownIds every notification the account has, across all vehicles. Read
+ *   state is kept for these and pruned for anything else, so switching vehicles
+ *   never discards what was already read. Defaults to `ids` for callers that
+ *   have no wider list.
  */
 export function useUnreadNotifications(
   userId: string | null | undefined,
   ids: string[],
   viewing: boolean,
+  knownIds: string[] = ids,
 ): number {
   const [seen, setSeen] = useState<string[]>([]);
   // Until storage has been read, report nothing unread rather than flashing a
@@ -57,19 +61,30 @@ export function useUnreadNotifications(
     setLoaded(true);
   }, [userId]);
 
-  // A stable dependency for "which notifications exist right now".
+  // Stable dependencies for "what is on screen" and "what exists at all".
   const idKey = ids.join(",");
+  const knownKey = knownIds.join(",");
 
   useEffect(() => {
     if (!viewing || !userId || !loaded) return;
     const current = idKey ? idKey.split(",") : [];
+    const known = new Set(knownKey ? knownKey.split(",") : []);
     setSeen((prev) => {
-      const unchanged = prev.length === current.length && current.every((id) => prev.includes(id));
+      // Add what is on screen to what was already read — never replace. `ids` is
+      // scoped to the selected vehicle, so replacing it would forget the other
+      // vehicles' read state and make their notifications unread again the
+      // moment the user switched back.
+      const next = prev.concat(current.filter((id) => !prev.includes(id)));
+      // Pruned against every notification that still exists, not just the
+      // visible ones, so the entry cannot grow without bound while deleted
+      // notifications still drop out.
+      const kept = next.filter((id) => known.has(id));
+      const unchanged = kept.length === prev.length && kept.every((id, i) => id === prev[i]);
       if (unchanged) return prev;
-      writeSeen(userId, current);
-      return current;
+      writeSeen(userId, kept);
+      return kept;
     });
-  }, [viewing, userId, loaded, idKey]);
+  }, [viewing, userId, loaded, idKey, knownKey]);
 
   const seenSet = useMemo(() => new Set(seen), [seen]);
   if (!loaded) return 0;
