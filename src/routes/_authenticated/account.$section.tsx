@@ -19,7 +19,8 @@ import {
   type AccountSettings,
 } from "@/lib/account-settings";
 import { useAutoCare } from "@/lib/autocare-store";
-import { useAuth } from "@/lib/auth";
+import { authErrorMessage, passwordStrength, useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 const sections = {
   personal: { title: "Personal information", blurb: "Your name and contact details." },
@@ -138,12 +139,14 @@ function ToggleRow({
   description,
   checked,
   onChange,
+  disabled = false,
 }: {
   id: string;
   label: string;
   description: string;
   checked: boolean;
   onChange: (v: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-3.5 first:pt-0 last:pb-0">
@@ -157,6 +160,7 @@ function ToggleRow({
         id={id}
         checked={checked}
         onCheckedChange={onChange}
+        disabled={disabled}
         aria-describedby={`${id}-desc`}
       />
       <span id={`${id}-desc`} className="sr-only">
@@ -242,6 +246,76 @@ function AccountSection() {
       toast.error(friendly);
     } finally {
       setSaving(false);
+    }
+  };
+
+  /* ---- password: changed against Supabase auth, never only on this device ---- */
+
+  const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
+  const [pwErrors, setPwErrors] = useState<{
+    current?: string;
+    next?: string;
+    confirm?: string;
+  }>({});
+  const [changing, setChanging] = useState(false);
+
+  /**
+   * A password change affects the account everywhere, so nothing is reported to
+   * the user until Supabase has accepted it.
+   *
+   * The current password is re-checked first: `updateUser` only needs a valid
+   * session, so without this an unattended signed-in device could change the
+   * account password, and the field the form already collects would be
+   * decorative.
+   */
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (changing) return;
+
+    const errors: typeof pwErrors = {};
+    if (!pw.current) errors.current = "Enter your current password.";
+    if (pw.next.length < 8) errors.next = "Use at least 8 characters.";
+    else if (passwordStrength(pw.next).score <= 2)
+      errors.next = "That password is too weak. Mix upper and lower case, numbers or symbols.";
+    else if (pw.next === pw.current)
+      errors.next = "Choose a password different from your current one.";
+    if (pw.confirm !== pw.next) errors.confirm = "The passwords do not match.";
+    setPwErrors(errors);
+    if (Object.keys(errors).length) return;
+
+    const email = authUser?.email;
+    if (!email) {
+      toast.error("We couldn't confirm your account. Please sign in again.");
+      return;
+    }
+
+    setChanging(true);
+    try {
+      const check = await supabase.auth.signInWithPassword({ email, password: pw.current });
+      if (check.error) {
+        // A wrong current password is a field problem, not an account problem;
+        // anything else (rate limiting, network) keeps the shared friendly copy.
+        if ((check.error.message ?? "").toLowerCase().includes("invalid login credentials")) {
+          setPwErrors({ current: "That current password is not correct." });
+        } else {
+          toast.error(authErrorMessage(check.error.message));
+        }
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({ password: pw.next });
+      if (error) {
+        toast.error(authErrorMessage(error.message));
+        return;
+      }
+
+      setPw({ current: "", next: "", confirm: "" });
+      toast.success("Password updated");
+    } catch (err) {
+      console.error("[AutoCare] password change failed", err);
+      toast.error("We couldn't update your password. Check your connection and try again.");
+    } finally {
+      setChanging(false);
     }
   };
 
@@ -371,49 +445,81 @@ function AccountSection() {
           {section === "security" && (
             <>
               <Panel title="Change password">
-                <form
-                  className="grid gap-4 sm:grid-cols-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    toast.success("Password updated on this device");
-                    (e.currentTarget as HTMLFormElement).reset();
-                  }}
-                >
-                  <Field id="current-password" label="Current password">
+                <form className="grid gap-4 sm:grid-cols-2" onSubmit={changePassword}>
+                  <Field id="current-password" label="Current password" error={pwErrors.current}>
                     <Input
                       id="current-password"
                       type="password"
                       autoComplete="current-password"
+                      value={pw.current}
+                      onChange={(e) => setPw({ ...pw, current: e.target.value })}
+                      aria-invalid={!!pwErrors.current}
+                      aria-describedby={pwErrors.current ? "current-password-error" : undefined}
                       className="w-full"
                       required
                     />
                   </Field>
-                  <Field id="new-password" label="New password" hint="At least 8 characters.">
+                  <Field
+                    id="new-password"
+                    label="New password"
+                    hint="At least 8 characters."
+                    error={pwErrors.next}
+                  >
                     <Input
                       id="new-password"
                       type="password"
                       autoComplete="new-password"
                       minLength={8}
-                      aria-describedby="new-password-hint"
+                      value={pw.next}
+                      onChange={(e) => setPw({ ...pw, next: e.target.value })}
+                      aria-invalid={!!pwErrors.next}
+                      aria-describedby={pwErrors.next ? "new-password-error" : "new-password-hint"}
+                      className="w-full"
+                      required
+                    />
+                  </Field>
+                  <Field
+                    id="confirm-password"
+                    label="Confirm new password"
+                    error={pwErrors.confirm}
+                  >
+                    <Input
+                      id="confirm-password"
+                      type="password"
+                      autoComplete="new-password"
+                      value={pw.confirm}
+                      onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
+                      aria-invalid={!!pwErrors.confirm}
+                      aria-describedby={pwErrors.confirm ? "confirm-password-error" : undefined}
                       className="w-full"
                       required
                     />
                   </Field>
                   <div className="sm:col-span-2">
-                    <Button type="submit" className="min-h-11 w-full sm:w-auto">
-                      Update password
+                    <Button
+                      type="submit"
+                      disabled={changing}
+                      aria-busy={changing}
+                      className="min-h-11 w-full sm:w-auto"
+                    >
+                      {changing ? <Loader2 className="animate-spin" /> : null}
+                      {changing ? "Updating…" : "Update password"}
                     </Button>
                   </div>
                 </form>
               </Panel>
               <Panel title="Two-factor authentication">
+                {/* Nothing in the sign-in path enforces this yet, so the control
+                    is shown off and disabled rather than implying the account is
+                    protected. The stored preference is left untouched. */}
                 <ul className="divide-y divide-border">
                   <ToggleRow
                     id="two-factor"
                     label="Require a code at sign-in"
-                    description="Adds a one-time code sent to your email."
-                    checked={draft.security.twoFactor}
-                    onChange={(v) => set("security", { ...draft.security, twoFactor: v })}
+                    description="Not available yet. You'll be able to turn this on here once two-factor sign-in is supported."
+                    checked={false}
+                    onChange={() => {}}
+                    disabled
                   />
                 </ul>
               </Panel>
