@@ -73,6 +73,19 @@ const REFERENCE_INDEX = "bookings_reference_key";
 /** How many fresh references to try before giving up on a booking. */
 const REFERENCE_ATTEMPTS = 5;
 
+/**
+ * Status transitions the owner is told about, and how each reads in the feed.
+ * `completed` is deliberately absent: completeBooking raises its own notices,
+ * because it also has the derived service record to announce.
+ */
+const STATUS_NOTICE: Partial<
+  Record<BookingStatus, { title: string; tone: HealthStatus; activity: string }>
+> = {
+  confirmed: { title: "Booking confirmed", tone: "good", activity: "Booking confirmed" },
+  in_progress: { title: "Service started", tone: "attention", activity: "Service started" },
+  cancelled: { title: "Booking cancelled", tone: "attention", activity: "Booking cancelled" },
+};
+
 type DbError = { code?: string; message?: string; details?: string } | null;
 
 const violationText = (error: DbError) => `${error?.message ?? ""} ${error?.details ?? ""}`;
@@ -724,10 +737,11 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
           const previous = s.bookings.find((b) => b.id === id);
           const bookings = s.bookings.map((b) => (b.id === id ? { ...b, status } : b));
 
-          // Only a cancellation is a lifecycle event worth notifying about, and
-          // only the first one — re-cancelling an already-cancelled booking must
-          // not stack up duplicate notices.
-          if (status !== "cancelled" || !previous || previous.status === "cancelled") {
+          // Only real transitions are announced: re-applying the status a
+          // booking already has must not stack up duplicate notices, and a
+          // status with no entry in STATUS_NOTICE is a silent one.
+          const notice = STATUS_NOTICE[status];
+          if (!notice || !previous || previous.status === status) {
             return { ...s, bookings };
           }
 
@@ -738,13 +752,13 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
               { ...s, bookings },
               {
                 vehicleId: previous.vehicleId,
-                title: "Booking cancelled",
+                title: notice.title,
                 body: bookingNoticeBody(providerName, previous.date, previous.time, previous.ref),
-                tone: "attention" as HealthStatus,
+                tone: notice.tone,
               },
             ),
             previous.vehicleId,
-            `Booking cancelled — ${previous.service}`,
+            `${notice.activity} — ${previous.service}`,
             providerName,
           );
         });
@@ -880,6 +894,20 @@ export function AutoCareProvider({ children }: { children: ReactNode }) {
               maintenance,
               expenses,
               notifications: [
+                // The lifecycle event first, then what it produced.
+                {
+                  id: uid("n"),
+                  vehicleId: booking.vehicleId,
+                  title: "Booking completed",
+                  body: bookingNoticeBody(
+                    provider?.name ?? "Provider",
+                    booking.date,
+                    booking.time,
+                    booking.ref,
+                  ),
+                  date: todayISO(),
+                  tone: "good" as HealthStatus,
+                },
                 {
                   id: uid("n"),
                   vehicleId: booking.vehicleId,
