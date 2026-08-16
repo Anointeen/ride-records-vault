@@ -95,9 +95,10 @@ export function Panel({
 
 export function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface p-4">
+    <div className="rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/30">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 break-words text-xl font-semibold tracking-tight">{value}</p>
+      {/* tabular-nums keeps figures aligned when tiles sit in a row. */}
+      <p className="mt-1 break-words text-xl font-semibold tabular-nums tracking-tight">{value}</p>
       {hint ? <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p> : null}
     </div>
   );
@@ -118,9 +119,13 @@ export function EmptyState({
 }) {
   return (
     <div className="rounded-2xl border border-dashed border-border bg-surface/50 px-6 py-10 text-center">
-      {icon ? <div className="mx-auto mb-3 text-muted-foreground">{icon}</div> : null}
+      {icon ? (
+        <div className="mx-auto mb-3 grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
+          {icon}
+        </div>
+      ) : null}
       <p className="text-sm font-medium">{title}</p>
-      <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">{body}</p>
+      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-muted-foreground">{body}</p>
       {actionLabel && onAction ? (
         <Button className="mt-4" size="sm" onClick={onAction}>
           {actionLabel}
@@ -140,10 +145,12 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-destructive/30 bg-destructive/5 px-6 py-8 text-center">
-      <AlertTriangle className="mx-auto mb-3 size-5 text-destructive" />
+    <div className="rounded-2xl border border-destructive/30 bg-destructive/5 px-6 py-10 text-center">
+      <div className="mx-auto mb-3 grid size-11 place-items-center rounded-full bg-destructive/10 text-destructive">
+        <AlertTriangle className="size-5" />
+      </div>
       <p className="text-sm font-medium">{title}</p>
-      <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">{body}</p>
+      <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">{body}</p>
       {onRetry ? (
         <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>
           <RefreshCw /> Try again
