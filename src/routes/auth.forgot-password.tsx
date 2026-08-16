@@ -18,7 +18,10 @@ export const Route = createFileRoute("/auth/forgot-password")({
         content: "Request a password reset link for your AutoCare account.",
       },
       { property: "og:title", content: "Reset Your Password | AutoCare" },
-      { property: "og:description", content: "Request a password reset link for your AutoCare account." },
+      {
+        property: "og:description",
+        content: "Request a password reset link for your AutoCare account.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

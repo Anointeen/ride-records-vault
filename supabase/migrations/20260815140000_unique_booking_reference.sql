@@ -1,0 +1,39 @@
+-- Booking references must be unique.
+--
+-- References are user-facing: people quote them to a workshop over the phone.
+-- The old generator produced "AC-" plus four digits, about 9,000 values, where a
+-- duplicate becomes more likely than not somewhere around 110 bookings. The
+-- generator now mints six symbols from a 30-character alphabet, but a client can
+-- never guarantee uniqueness on its own — two devices can mint the same value at
+-- the same moment — so the database is the authority and the client retries on
+-- rejection.
+--
+-- Global, not partial: a reference identifies a booking for its whole life, so it
+-- must stay unique across pending, confirmed, in_progress, completed and
+-- cancelled alike. Unlike the slot index, there is no status under which a
+-- duplicate reference would be meaningful.
+--
+-- No existing reference is rewritten. Old "AC-1234" values remain exactly as
+-- they are, in bookings and in any notification or activity text that quotes
+-- them; this only prevents new duplicates.
+--
+-- ---------------------------------------------------------------------------
+-- BEFORE APPLYING, run the duplicate audit. If it returns any row, do not run
+-- this migration -- CREATE UNIQUE INDEX will fail and abort, which is safe, but
+-- the duplicates need a reconciliation decision first:
+--
+--   SELECT reference, count(*) AS occurrences, array_agg(id) AS booking_ids
+--   FROM public.bookings
+--   WHERE reference IS NOT NULL AND reference <> ''
+--   GROUP BY reference
+--   HAVING count(*) > 1
+--   ORDER BY occurrences DESC;
+--
+-- Also check for blank references, which the column's DEFAULT '' allows and
+-- which would collide with each other under this index:
+--
+--   SELECT count(*) FROM public.bookings WHERE reference = '';
+-- ---------------------------------------------------------------------------
+
+CREATE UNIQUE INDEX IF NOT EXISTS bookings_reference_key
+  ON public.bookings (reference);

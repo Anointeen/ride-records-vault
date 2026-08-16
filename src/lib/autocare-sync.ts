@@ -7,6 +7,7 @@
  * signed-in owner, so data is isolated per user and persists across devices.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { isUuid } from "@/lib/autocare-data";
 import type {
   ActivityEntry,
   AppNotification,
@@ -56,19 +57,19 @@ const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : fallback
 /* ------------------------------- row mappers ------------------------------ */
 
 const vehicleFrom = (r: Row): Vehicle => ({
-  id: str(r['id']),
-  nickname: str(r['nickname']),
-  make: str(r['make']),
-  model: str(r['model']),
-  year: num(r['year'], 2020),
-  trim: str(r['trim']),
-  transmission: str(r['transmission']),
-  fuelType: str(r['fuel_type']),
-  mileage: num(r['current_mileage']),
-  plate: str(r['registration_number']),
-  vin: str(r['vin']),
-  photo: str(r['image_url']),
-  ownedSince: str(r['owned_since']),
+  id: str(r["id"]),
+  nickname: str(r["nickname"]),
+  make: str(r["make"]),
+  model: str(r["model"]),
+  year: num(r["year"], 2020),
+  trim: str(r["trim"]),
+  transmission: str(r["transmission"]),
+  fuelType: str(r["fuel_type"]),
+  mileage: num(r["current_mileage"]),
+  plate: str(r["registration_number"]),
+  vin: str(r["vin"]),
+  photo: str(r["image_url"]),
+  ownedSince: str(r["owned_since"]),
 });
 
 const vehicleTo = (v: Vehicle, userId: string): Row => ({
@@ -89,13 +90,13 @@ const vehicleTo = (v: Vehicle, userId: string): Row => ({
 });
 
 const maintenanceFrom = (r: Row): MaintenanceItem => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  type: str(r['title']),
-  dueDate: str(r['due_date']),
-  dueMileage: num(r['due_mileage']),
-  note: str(r['description']),
-  intervalKm: num(r['interval_km'], 10000),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  type: str(r["title"]),
+  dueDate: str(r["due_date"]),
+  dueMileage: num(r["due_mileage"]),
+  note: str(r["description"]),
+  intervalKm: num(r["interval_km"], 10000),
 });
 
 const maintenanceTo = (m: MaintenanceItem, userId: string): Row => ({
@@ -112,16 +113,16 @@ const maintenanceTo = (m: MaintenanceItem, userId: string): Row => ({
 });
 
 const recordFrom = (r: Row): ServiceRecord => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  type: str(r['service_type']),
-  date: str(r['service_date']),
-  mileage: num(r['mileage']),
-  ...(r['cost'] === null || r['cost'] === undefined ? {} : { cost: num(r['cost']) }),
-  ...(r['workshop'] ? { workshop: str(r['workshop']) } : {}),
-  note: str(r['description']),
-  verification: r['verification_status'] === "verified" ? "verified" : "self",
-  ...(r['booking_id'] ? { bookingId: str(r['booking_id']) } : {}),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  type: str(r["service_type"]),
+  date: str(r["service_date"]),
+  mileage: num(r["mileage"]),
+  ...(r["cost"] === null || r["cost"] === undefined ? {} : { cost: num(r["cost"]) }),
+  ...(r["workshop"] ? { workshop: str(r["workshop"]) } : {}),
+  note: str(r["description"]),
+  verification: r["verification_status"] === "verified" ? "verified" : "self",
+  ...(r["booking_id"] ? { bookingId: str(r["booking_id"]) } : {}),
 });
 
 const recordTo = (r: ServiceRecord, userId: string): Row => ({
@@ -139,25 +140,38 @@ const recordTo = (r: ServiceRecord, userId: string): Row => ({
 });
 
 const bookingFrom = (r: Row): Booking => ({
-  id: str(r['id']),
-  ref: str(r['reference']),
-  vehicleId: str(r['vehicle_id']),
-  providerId: str(r['provider_id']),
-  service: str(r['service_type']),
-  date: str(r['booking_date']),
-  time: str(r['booking_time']),
-  ...(r['price'] === null || r['price'] === undefined ? {} : { price: num(r['price']) }),
-  ...(r['notes'] ? { notes: str(r['notes']) } : {}),
-  status: str(r['status'], "pending") as BookingStatus,
-  ...(r['maintenance_id'] ? { maintenanceId: str(r['maintenance_id']) } : {}),
-  createdAt: str(r['created_at']).slice(0, 10),
+  id: str(r["id"]),
+  ref: str(r["reference"]),
+  vehicleId: str(r["vehicle_id"]),
+  providerId: str(r["provider_id"]),
+  service: str(r["service_type"]),
+  date: str(r["booking_date"]),
+  time: str(r["booking_time"]),
+  ...(r["price"] === null || r["price"] === undefined ? {} : { price: num(r["price"]) }),
+  ...(r["notes"] ? { notes: str(r["notes"]) } : {}),
+  status: str(r["status"], "pending") as BookingStatus,
+  ...(r["maintenance_id"] ? { maintenanceId: str(r["maintenance_id"]) } : {}),
+  createdAt: str(r["created_at"]).slice(0, 10),
 });
 
-const bookingTo = (b: Booking, userId: string): Row => ({
+/**
+ * `bookings.provider_id` is a `uuid` column, so a non-UUID value makes Postgres
+ * reject the row and fail the entire write batch with it. Every provider id the
+ * app can offer is a real primary key, so this should never fire — it is here so
+ * a stray value degrades to an unlinked booking rather than blocking the sync.
+ */
+const providerRef = (providerId: string | undefined): string | null => {
+  if (!providerId) return null;
+  if (isUuid(providerId)) return providerId;
+  console.warn("[AutoCare] dropping non-UUID provider id from booking:", providerId);
+  return null;
+};
+
+export const bookingTo = (b: Booking, userId: string): Row => ({
   id: b.id,
   user_id: userId,
   vehicle_id: b.vehicleId,
-  provider_id: b.providerId || null,
+  provider_id: providerRef(b.providerId),
   reference: b.ref,
   service_type: b.service,
   booking_date: b.date,
@@ -169,13 +183,13 @@ const bookingTo = (b: Booking, userId: string): Row => ({
 });
 
 const fuelFrom = (r: Row): FuelLog => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  date: str(r['date']),
-  mileage: num(r['mileage']),
-  litres: num(r['litres']),
-  pricePerLitre: num(r['price_per_litre']),
-  station: str(r['station']),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  date: str(r["date"]),
+  mileage: num(r["mileage"]),
+  litres: num(r["litres"]),
+  pricePerLitre: num(r["price_per_litre"]),
+  station: str(r["station"]),
 });
 
 const fuelTo = (f: FuelLog, userId: string): Row => ({
@@ -191,12 +205,12 @@ const fuelTo = (f: FuelLog, userId: string): Row => ({
 });
 
 const expenseFrom = (r: Row): Expense => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  date: str(r['date']),
-  category: str(r['category']),
-  amount: num(r['amount']),
-  note: str(r['description']),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  date: str(r["date"]),
+  category: str(r["category"]),
+  amount: num(r["amount"]),
+  note: str(r["description"]),
 });
 
 const expenseTo = (e: Expense, userId: string): Row => ({
@@ -210,10 +224,10 @@ const expenseTo = (e: Expense, userId: string): Row => ({
 });
 
 const documentFrom = (r: Row): VehicleDocument => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  name: str(r['title']),
-  expires: str(r['expires_on']),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  name: str(r["title"]),
+  expires: str(r["expires_on"]),
 });
 
 const documentTo = (d: VehicleDocument, userId: string): Row => ({
@@ -226,11 +240,11 @@ const documentTo = (d: VehicleDocument, userId: string): Row => ({
 });
 
 const activityFrom = (r: Row): ActivityEntry => ({
-  id: str(r['id']),
-  vehicleId: str(r['vehicle_id']),
-  label: str(r['label']),
-  detail: str(r['detail']),
-  date: str(r['date']),
+  id: str(r["id"]),
+  vehicleId: str(r["vehicle_id"]),
+  label: str(r["label"]),
+  detail: str(r["detail"]),
+  date: str(r["date"]),
 });
 
 const activityTo = (a: ActivityEntry, userId: string): Row => ({
@@ -243,12 +257,15 @@ const activityTo = (a: ActivityEntry, userId: string): Row => ({
 });
 
 const notificationFrom = (r: Row): AppNotification => ({
-  id: str(r['id']),
-  vehicleId: (r['vehicle_id'] as string | null) ?? null,
-  title: str(r['title']),
-  body: str(r['body']),
-  date: str(r['date']),
-  tone: str(r['tone'], "good") as HealthStatus,
+  id: str(r["id"]),
+  vehicleId: (r["vehicle_id"] as string | null) ?? null,
+  title: str(r["title"]),
+  body: str(r["body"]),
+  date: str(r["date"]),
+  tone: str(r["tone"], "good") as HealthStatus,
+  // Read-only: the column has a database default and is never written back, so
+  // the feed can order same-day notices by when they were actually created.
+  ...(r["created_at"] ? { createdAt: str(r["created_at"]) } : {}),
 });
 
 const notificationTo = (n: AppNotification, userId: string): Row => ({
@@ -262,24 +279,24 @@ const notificationTo = (n: AppNotification, userId: string): Row => ({
 });
 
 export const providerFrom = (r: Row): Provider => ({
-  id: str(r['id']),
-  name: str(r['name']),
-  category: str(r['category']),
-  rating: num(r['rating']),
-  reviews: num(r['review_count']),
-  completedJobs: num(r['completed_jobs']),
-  distanceKm: num(r['distance_km']),
-  verified: r['verified'] === true,
-  services: Array.isArray(r['services']) ? (r['services'] as string[]) : [],
-  priceRange: str(r['price_range']),
-  hours: str(r['hours']),
-  address: [str(r['address']), str(r['city'])].filter(Boolean).join(", "),
-  phone: str(r['phone']),
-  slots: Array.isArray(r['slots']) ? (r['slots'] as string[]) : [],
-  description: str(r['description']),
-  logoUrl: (r['logo_url'] as string | null) ?? null,
-  latitude: r['latitude'] === null ? null : num(r['latitude']),
-  longitude: r['longitude'] === null ? null : num(r['longitude']),
+  id: str(r["id"]),
+  name: str(r["name"]),
+  category: str(r["category"]),
+  rating: num(r["rating"]),
+  reviews: num(r["review_count"]),
+  completedJobs: num(r["completed_jobs"]),
+  distanceKm: num(r["distance_km"]),
+  verified: r["verified"] === true,
+  services: Array.isArray(r["services"]) ? (r["services"] as string[]) : [],
+  priceRange: str(r["price_range"]),
+  hours: str(r["hours"]),
+  address: [str(r["address"]), str(r["city"])].filter(Boolean).join(", "),
+  phone: str(r["phone"]),
+  slots: Array.isArray(r["slots"]) ? (r["slots"] as string[]) : [],
+  description: str(r["description"]),
+  logoUrl: (r["logo_url"] as string | null) ?? null,
+  latitude: r["latitude"] === null ? null : num(r["latitude"]),
+  longitude: r["longitude"] === null ? null : num(r["longitude"]),
 });
 
 /* --------------------------------- loading -------------------------------- */
@@ -300,10 +317,12 @@ export async function loadProviders(): Promise<Provider[]> {
   return (data ?? []).map((r) => providerFrom(r as unknown as Row));
 }
 
-
 export async function loadGarage(userId: string): Promise<AutoCareState> {
   const table = (name: string) =>
-    supabase.from(name as never).select("*").eq("user_id", userId);
+    supabase
+      .from(name as never)
+      .select("*")
+      .eq("user_id", userId);
 
   const [
     vehicles,
@@ -355,9 +374,7 @@ export async function loadGarage(userId: string): Promise<AutoCareState> {
     documents: rows(documents).map(documentFrom),
     activity: rows(activity).map(activityFrom),
     notifications: rows(notifications).map(notificationFrom),
-    shares: Object.fromEntries(
-      rows(shares).map((r) => [str(r['vehicle_id']), str(r['token'])]),
-    ),
+    shares: Object.fromEntries(rows(shares).map((r) => [str(r["vehicle_id"]), str(r["token"])])),
   };
 }
 
@@ -367,6 +384,11 @@ interface TableSpec<T extends { id: string }> {
   table: string;
   items: (s: AutoCareState) => T[];
   to: (item: T, userId: string) => Row;
+  /**
+   * Rows that may only ever be INSERTed. They are written with
+   * `ON CONFLICT DO NOTHING` so a resend can never become an UPDATE.
+   */
+  writeOnce?: (item: T) => boolean;
 }
 
 /** Write order matters: parents first, and bookings before verified records. */
@@ -382,6 +404,20 @@ const SPECS = [
     table: "service_records",
     items: (s) => s.records,
     to: recordTo,
+    /**
+     * A verified record is write-once. RLS only permits UPDATE on rows that are
+     * still self-reported (`USING verification_status = 'self_reported'`), so an
+     * upsert that resolves to UPDATE on an already-verified row is rejected.
+     *
+     * That is reachable: when a sync fails partway, the persisted base is not
+     * advanced, so a verified record that reached the database still looks
+     * unsent on the next pass and gets resent. Merging it would be denied and
+     * every later sync would fail with it — a permanent save deadlock. Writing
+     * it as insert-or-ignore keeps new records inserting normally while making
+     * a resend a harmless no-op. Nothing mutates a verified record after
+     * completeBooking creates it, so no legitimate write is lost.
+     */
+    writeOnce: (r) => r.verification === "verified",
   } as TableSpec<ServiceRecord>,
   { table: "fuel_records", items: (s) => s.fuel, to: fuelTo } as TableSpec<FuelLog>,
   { table: "expense_records", items: (s) => s.expenses, to: expenseTo } as TableSpec<Expense>,
@@ -405,6 +441,22 @@ const SPECS = [
 const key = (row: Row) => JSON.stringify(row);
 
 /**
+ * Raised when one or more tables could not be persisted. Carries only the table
+ * names — never the underlying Postgres text — so it is safe to log or inspect.
+ * The tables that did save stay saved; this is failure isolation, not a
+ * transaction.
+ */
+export class SyncFailure extends Error {
+  readonly tables: string[];
+
+  constructor(tables: string[]) {
+    super(`Could not save: ${tables.join(", ")}`);
+    this.name = "SyncFailure";
+    this.tables = tables;
+  }
+}
+
+/**
  * Diffs the previous persisted snapshot against the current state and writes
  * only what changed. Deletes run child-first so foreign keys stay valid.
  */
@@ -414,26 +466,53 @@ export async function syncGarage(
   next: AutoCareState,
 ): Promise<void> {
   const deletions: { table: string; ids: string[] }[] = [];
-  const writes: { table: string; rows: Row[] }[] = [];
+  const writes: { table: string; rows: Row[]; insertOnly?: boolean }[] = [];
 
   for (const spec of SPECS) {
     const before = new Map(
-      (spec.items(prev) as { id: string }[]).map((i) => [
-        i.id,
-        key(spec.to(i as never, userId)),
-      ]),
+      (spec.items(prev) as { id: string }[]).map((i) => [i.id, key(spec.to(i as never, userId))]),
     );
     const after = spec.items(next) as { id: string }[];
     const afterIds = new Set(after.map((i) => i.id));
 
-    const rows = after
-      .filter((i) => before.get(i.id) !== key(spec.to(i as never, userId)))
-      .map((i) => spec.to(i as never, userId));
-    if (rows.length) writes.push({ table: spec.table, rows });
+    const changed = after.filter((i) => before.get(i.id) !== key(spec.to(i as never, userId)));
+
+    // Write-once rows go out in their own insert-or-ignore batch; everything
+    // else keeps the existing merge behaviour.
+    const { writeOnce } = spec;
+    const mergeable = writeOnce ? changed.filter((i) => !writeOnce(i as never)) : changed;
+    const insertOnly = writeOnce ? changed.filter((i) => writeOnce(i as never)) : [];
+
+    if (mergeable.length)
+      writes.push({
+        table: spec.table,
+        rows: mergeable.map((i) => spec.to(i as never, userId)),
+      });
+    if (insertOnly.length)
+      writes.push({
+        table: spec.table,
+        rows: insertOnly.map((i) => spec.to(i as never, userId)),
+        insertOnly: true,
+      });
 
     const removed = [...before.keys()].filter((id) => !afterIds.has(id));
     if (removed.length) deletions.push({ table: spec.table, ids: removed });
   }
+
+  // Every operation below is attempted even if an earlier one fails, so one
+  // unhealthy table cannot stop unrelated tables from being saved. Order is
+  // still honoured for the dependencies that are real — parents before children
+  // on write, children before parents on delete — but a failure there can only
+  // produce another Postgres error (a foreign key violation), never a corrupt
+  // write, because the database enforces those invariants itself.
+  const failed: string[] = [];
+  const record = (table: string, operation: "write" | "delete", error: unknown) => {
+    // Logged with the underlying error for diagnosis; callers only ever surface
+    // the app's friendly message.
+    console.error(`[AutoCare] sync ${operation} failed for ${table}`, error);
+    const label = `${table} (${operation})`;
+    if (!failed.includes(label)) failed.push(label);
+  };
 
   // Passport share links (keyed by vehicle, not by id). Revocations run before
   // the table deletions below so a deleted vehicle has no share row pointing at it.
@@ -442,7 +521,7 @@ export async function syncGarage(
   const revoked = Object.keys(prevShares).filter((v) => !nextShares[v]);
   if (revoked.length) {
     const { error } = await supabase.from("vehicle_shares").delete().in("vehicle_id", revoked);
-    if (error) throw error;
+    if (error) record("vehicle_shares", "delete", error);
   }
 
   for (const del of deletions.reverse()) {
@@ -450,14 +529,17 @@ export async function syncGarage(
       .from(del.table as never)
       .delete()
       .in("id", del.ids);
-    if (error) throw error;
+    if (error) record(del.table, "delete", error);
   }
 
   for (const write of writes) {
-    const { error } = await supabase
-      .from(write.table as never)
-      .upsert(write.rows as never, { onConflict: "id" });
-    if (error) throw error;
+    const { error } = await supabase.from(write.table as never).upsert(write.rows as never, {
+      onConflict: "id",
+      // ON CONFLICT DO NOTHING for write-once rows: an already-stored row is
+      // left untouched instead of triggering an UPDATE that RLS would reject.
+      ...(write.insertOnly ? { ignoreDuplicates: true } : {}),
+    });
+    if (error) record(write.table, "write", error);
   }
 
   const added = Object.entries(nextShares).filter(([v, t]) => prevShares[v] !== t);
@@ -466,7 +548,11 @@ export async function syncGarage(
       added.map(([vehicle_id, token]) => ({ user_id: userId, vehicle_id, token })),
       { onConflict: "vehicle_id" },
     );
-    if (error) throw error;
+    if (error) record("vehicle_shares", "write", error);
   }
-}
 
+  // Reported as one failure after everything has been attempted, so the caller
+  // keeps its existing behaviour: show the friendly message and leave the
+  // persisted base untouched, which makes the next sync retry what did not land.
+  if (failed.length) throw new SyncFailure(failed);
+}

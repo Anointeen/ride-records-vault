@@ -14,10 +14,16 @@ import {
 import { VehicleSelector } from "@/components/autocare/VehicleSelector";
 import { HealthScoreDialog } from "@/components/autocare/HealthScoreDialog";
 import { BookingFlow, type BookingFlowPreset } from "@/components/autocare/BookingFlow";
-import { AddExpenseDialog, AddFuelDialog, AddRecordDialog, AddVehicleDialog } from "@/components/autocare/QuickForms";
+import {
+  AddExpenseDialog,
+  AddFuelDialog,
+  AddRecordDialog,
+  AddVehicleDialog,
+} from "@/components/autocare/QuickForms";
 import { Button } from "@/components/ui/button";
 import { useAutoCare, bucketOf } from "@/lib/autocare-store";
-import { formatDate, km, naira, relativeDay, statusLabel, user, vehicleLabel } from "@/lib/autocare-data";
+import { greetingName, useAuth } from "@/lib/auth";
+import { formatDate, km, naira, relativeDay, statusLabel, vehicleLabel } from "@/lib/autocare-data";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -31,7 +37,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { property: "og:title", content: "AutoCare — Vehicle Health & Maintenance Dashboard" },
       {
         property: "og:description",
-        content: "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
+        content:
+          "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
       },
     ],
   }),
@@ -39,13 +46,18 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function Dashboard() {
-  const { hydrated, loadError, retryLoad, vehicle, health, maintenance, records, activity } = useAutoCare();
+  const { hydrated, loadError, retryLoad, vehicle, health, maintenance, records, activity } =
+    useAutoCare();
+  const { profile, user: authUser } = useAuth();
+  const greeting = greetingName(profile, authUser);
   const [preset, setPreset] = useState<BookingFlowPreset | undefined>();
   const [booking, setBooking] = useState(false);
   const [scoreOpen, setScoreOpen] = useState(false);
   const [fuelOpen, setFuelOpen] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
-  const [recordPreset, setRecordPreset] = useState<{ type?: string; maintenanceId?: string } | undefined>();
+  const [recordPreset, setRecordPreset] = useState<
+    { type?: string; maintenanceId?: string } | undefined
+  >();
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [vehicleOpen, setVehicleOpen] = useState(false);
 
@@ -71,10 +83,9 @@ function Dashboard() {
     );
   }
 
-
   if (!vehicle || !health) {
     return (
-      <AppShell title={`Hi, ${user.name.split(" ")[0]}`} subtitle="Add a vehicle to get started">
+      <AppShell title={`Hi, ${greeting} 👋`} subtitle="Add a vehicle to get started">
         <EmptyState
           icon={<Car className="mx-auto size-6" />}
           title="Your garage is empty."
@@ -109,7 +120,7 @@ function Dashboard() {
   ];
 
   return (
-    <AppShell title={`Hi, ${user.name.split(" ")[0]}`} subtitle={`${vehicleLabel(vehicle)} · ${vehicle.plate}`}>
+    <AppShell title={`Hi, ${greeting} 👋`} subtitle={`${vehicleLabel(vehicle)} · ${vehicle.plate}`}>
       <div className="space-y-4">
         <VehicleSelector />
 
@@ -119,7 +130,9 @@ function Dashboard() {
         >
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
             <div className="min-w-0">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">Vehicle health</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground">
+                Vehicle health
+              </p>
               <p className="mt-1 text-5xl font-semibold tracking-tight">
                 {health.score}
                 <span className="text-xl text-muted-foreground">/100</span>
@@ -139,14 +152,16 @@ function Dashboard() {
             <p className="mt-3 text-sm text-muted-foreground">
               {next ? (
                 <>
-                  Next up: <span className="text-foreground">{next.type}</span> · due {formatDate(next.dueDate)} at{" "}
-                  {km(next.dueMileage)}
+                  Next up: <span className="text-foreground">{next.type}</span> · due{" "}
+                  {formatDate(next.dueDate)} at {km(next.dueMileage)}
                 </>
               ) : (
                 "No maintenance scheduled — you're all caught up."
               )}
             </p>
-            <p className="mt-1 text-xs text-primary">Tap to see why you're rated {health.score}/100</p>
+            <p className="mt-1 text-xs text-primary">
+              Tap to see why you're rated {health.score}/100
+            </p>
           </div>
         </button>
 
@@ -155,7 +170,7 @@ function Dashboard() {
           params={{ vehicleId: vehicle.id }}
           className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-medium text-primary"
         >
-          <span>Digital Vehicle Passport — verified history, exportable & shareable</span>
+          <span>Digital Vehicle Passport — full service history, exportable & shareable</span>
           <span aria-hidden>→</span>
         </Link>
 
@@ -181,11 +196,17 @@ function Dashboard() {
           }
         >
           {dueNow.length === 0 ? (
-            <EmptyState title="Nothing overdue" body="Every scheduled service for this vehicle is up to date." />
+            <EmptyState
+              title="Nothing overdue"
+              body="Every scheduled service for this vehicle is up to date."
+            />
           ) : (
             <ul className="space-y-3">
               {dueNow.map((m) => (
-                <li key={m.id} className="rounded-xl border border-destructive/30 bg-destructive/10 p-3">
+                <li
+                  key={m.id}
+                  className="rounded-xl border border-destructive/30 bg-destructive/10 p-3"
+                >
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{m.type}</p>
@@ -196,7 +217,12 @@ function Dashboard() {
                     <StatusBadge status="overdue" label="Overdue" />
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Button size="sm" onClick={() => openBooking({ service: serviceFor(m.type), maintenanceId: m.id })}>
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        openBooking({ service: serviceFor(m.type), maintenanceId: m.id })
+                      }
+                    >
                       Book service
                     </Button>
                     <Button
@@ -225,7 +251,10 @@ function Dashboard() {
             ) : (
               <ul className="divide-y divide-border">
                 {upcoming.map((m) => (
-                  <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
+                  <li
+                    key={m.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0"
+                  >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{m.type}</p>
                       <p className="truncate text-xs text-muted-foreground">{m.note}</p>
@@ -242,7 +271,10 @@ function Dashboard() {
 
           <Panel title="Recent activity">
             {activity.length === 0 ? (
-              <EmptyState title="No activity yet" body="Fuel logs, bookings and services appear here." />
+              <EmptyState
+                title="No activity yet"
+                body="Fuel logs, bookings and services appear here."
+              />
             ) : (
               <ul className="space-y-3">
                 {activity.slice(0, 6).map((a) => (
@@ -251,7 +283,9 @@ function Dashboard() {
                       <p className="truncate text-sm">{a.label}</p>
                       <p className="truncate text-xs text-muted-foreground">{a.detail}</p>
                     </div>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">{relativeDay(a.date)}</span>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                      {relativeDay(a.date)}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -282,13 +316,30 @@ function Dashboard() {
         </Panel>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatTile label="Status" value={statusLabel[health.status]} hint="Based on recorded data" />
-          <StatTile label="Verified records" value={`${records.filter((r) => r.verification === "verified").length}`} hint="Booked via AutoCare" />
-          <StatTile label="Open items" value={`${maintenance.length}`} hint="Scheduled maintenance" />
+          <StatTile
+            label="Status"
+            value={statusLabel[health.status]}
+            hint="Based on recorded data"
+          />
+          <StatTile
+            label="Verified records"
+            value={`${records.filter((r) => r.verification === "verified").length}`}
+            hint="Confirmed by a workshop"
+          />
+          <StatTile
+            label="Open items"
+            value={`${maintenance.length}`}
+            hint="Scheduled maintenance"
+          />
         </div>
       </div>
 
-      <HealthScoreDialog open={scoreOpen} onOpenChange={setScoreOpen} health={health} vehicleName={vehicleLabel(vehicle)} />
+      <HealthScoreDialog
+        open={scoreOpen}
+        onOpenChange={setScoreOpen}
+        health={health}
+        vehicleName={vehicleLabel(vehicle)}
+      />
       <BookingFlow open={booking} onOpenChange={setBooking} preset={preset} />
       <AddFuelDialog open={fuelOpen} onOpenChange={setFuelOpen} />
       <AddRecordDialog open={recordOpen} onOpenChange={setRecordOpen} preset={recordPreset} />

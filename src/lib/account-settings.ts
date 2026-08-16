@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { user } from "@/lib/autocare-data";
 
 /**
- * Local-only account settings. Persisted to localStorage so the Account and
- * Help & Support screens behave like real forms until Cloud accounts are on.
+ * Device-local account preferences, persisted to localStorage and keyed by user
+ * id. Personal identity is deliberately absent: name, phone and email belong to
+ * the user's Supabase `profiles` row and their auth account, which are the
+ * canonical sources. Only genuine per-device preferences live here.
  */
 export interface AccountSettings {
-  fullName: string;
-  email: string;
-  phone: string;
   language: string;
   currency: string;
   city: string;
@@ -32,21 +30,23 @@ export interface AccountSettings {
 }
 
 export const defaultSettings: AccountSettings = {
-  fullName: user.name,
-  email: user.email,
-  phone: "+234 803 000 0000",
   language: "en-NG",
-  currency: user.currency,
-  city: "Lagos",
-  state: "Lagos",
-  country: "Nigeria",
+  currency: "NGN",
+  city: "",
+  state: "",
+  country: "",
   plan: "free",
   notifications: { maintenance: true, bookings: true, documents: true, news: false },
   privacy: { shareHistory: true, analytics: true, marketing: false },
   security: { twoFactor: false },
 };
 
-const KEY = "autocare.settings.v1";
+/**
+ * Namespaced per user, so switching accounts on a shared device never leaves
+ * the previous account's preferences on screen.
+ */
+const keyFor = (userId: string | null | undefined) =>
+  userId ? `autocare.settings.v1:${userId}` : null;
 
 export const languages = [
   { value: "en-NG", label: "English (Nigeria)" },
@@ -63,13 +63,22 @@ export const currencies = [
   { value: "EUR", label: "EUR — Euro (€)" },
 ];
 
-export function useAccountSettings() {
+export function useAccountSettings(userId: string | null | undefined) {
   const [settings, setSettings] = useState<AccountSettings>(defaultSettings);
   const [loaded, setLoaded] = useState(false);
 
+  // Re-reads whenever the signed-in user changes, so switching accounts never
+  // leaves the previous user's preferences on screen.
   useEffect(() => {
+    const key = keyFor(userId);
+    setSettings(defaultSettings);
+    setLoaded(false);
+    if (!key) {
+      setLoaded(true);
+      return;
+    }
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<AccountSettings>;
         setSettings({
@@ -84,19 +93,25 @@ export function useAccountSettings() {
       /* ignore corrupt storage */
     }
     setLoaded(true);
-  }, []);
+  }, [userId]);
 
-  const save = useCallback((next: AccountSettings) => {
-    setSettings(next);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {
-      /* storage unavailable */
-    }
-  }, []);
+  const save = useCallback(
+    (next: AccountSettings) => {
+      setSettings(next);
+      const key = keyFor(userId);
+      if (!key) return;
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {
+        /* storage unavailable */
+      }
+    },
+    [userId],
+  );
 
   return { settings, save, loaded };
 }
 
 export const emailValid = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-export const phoneValid = (v: string) => v.trim().length === 0 || /^[+\d][\d\s-]{6,}$/.test(v.trim());
+export const phoneValid = (v: string) =>
+  v.trim().length === 0 || /^[+\d][\d\s-]{6,}$/.test(v.trim());

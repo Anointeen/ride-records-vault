@@ -1,4 +1,4 @@
-import type { Provider } from "@/lib/autocare-data";
+import { toISODate, type Provider } from "@/lib/autocare-data";
 
 /** Deterministic hash so derived demo content stays stable between renders. */
 function hash(str: string) {
@@ -97,7 +97,9 @@ export function availableDays(p: Provider, from = new Date(), count = 7) {
   return Array.from({ length: count }, (_, i) => {
     const d = new Date(from);
     d.setDate(from.getDate() + i + 1);
-    const iso = d.toISOString().slice(0, 10);
+    // Local date parts, matching BookingFlow's nextDays — otherwise the days
+    // listed here drift a day from the ones the booking dialog offers.
+    const iso = toISODate(d);
     return { date: iso, available: hash(p.id + iso) % 5 !== 0 };
   });
 }

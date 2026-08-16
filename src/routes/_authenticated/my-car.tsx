@@ -48,8 +48,18 @@ export const Route = createFileRoute("/_authenticated/my-car")({
 });
 
 function MyCar() {
-  const { hydrated, loadError, retryLoad, vehicle, health, maintenance, records, fuel, expenses, documents } =
-    useAutoCare();
+  const {
+    hydrated,
+    loadError,
+    retryLoad,
+    vehicle,
+    health,
+    maintenance,
+    records,
+    fuel,
+    expenses,
+    documents,
+  } = useAutoCare();
   const [mileageOpen, setMileageOpen] = useState(false);
   const [docOpen, setDocOpen] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
@@ -95,7 +105,6 @@ function MyCar() {
       </AppShell>
     );
   }
-
 
   const buckets = {
     due: maintenance.filter((m) => bucketOf(m, vehicle.mileage) === "due"),
@@ -144,7 +153,6 @@ function MyCar() {
               <Trash2 /> Delete
             </Button>
           </div>
-
         </Panel>
 
         <Tabs defaultValue="health">
@@ -169,8 +177,8 @@ function MyCar() {
                 ))}
               </ul>
               <p className="mt-4 text-xs text-muted-foreground">
-                Health scores are estimates based on your recorded maintenance data and mileage. They are not
-                professional diagnostic results.
+                Health scores are estimates based on your recorded maintenance data and mileage.
+                They are not professional diagnostic results.
               </p>
             </Panel>
           </TabsContent>
@@ -191,7 +199,10 @@ function MyCar() {
                   ) : (
                     <ul className="divide-y divide-border">
                       {items.map((m) => (
-                        <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
+                        <li
+                          key={m.id}
+                          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0"
+                        >
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium">{m.type}</p>
                             <p className="truncate text-xs text-muted-foreground">{m.note}</p>
@@ -269,14 +280,25 @@ function MyCar() {
                   {documents.map((d) => {
                     const status = documentStatus(d.expires);
                     return (
-                      <li key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
+                      <li
+                        key={d.id}
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0"
+                      >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{d.name}</p>
-                          <p className="text-xs text-muted-foreground">Expires {formatDate(d.expires)}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Expires {formatDate(d.expires)}
+                          </p>
                         </div>
                         <StatusBadge
                           status={status}
-                          label={status === "overdue" ? "Expired" : status === "attention" ? "Expiring" : "Valid"}
+                          label={
+                            status === "overdue"
+                              ? "Expired"
+                              : status === "attention"
+                                ? "Expiring"
+                                : "Valid"
+                          }
                         />
                       </li>
                     );
@@ -300,12 +322,16 @@ function MyCar() {
       <UpdateMileageDialog open={mileageOpen} onOpenChange={setMileageOpen} />
       <AddDocumentDialog open={docOpen} onOpenChange={setDocOpen} />
       <AddRecordDialog open={recordOpen} onOpenChange={setRecordOpen} />
-      <HealthScoreDialog open={scoreOpen} onOpenChange={setScoreOpen} health={health} vehicleName={vehicleLabel(vehicle)} />
+      <HealthScoreDialog
+        open={scoreOpen}
+        onOpenChange={setScoreOpen}
+        health={health}
+        vehicleName={vehicleLabel(vehicle)}
+      />
       <VehiclePassport open={passportOpen} onOpenChange={setPassportOpen} />
       <AddVehicleDialog open={vehicleOpen} onOpenChange={setVehicleOpen} />
       <EditVehicleDialog open={editOpen} onOpenChange={setEditOpen} />
       <DeleteVehicleDialog open={deleteOpen} onOpenChange={setDeleteOpen} />
-
     </AppShell>
   );
 }

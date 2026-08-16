@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Check, ChevronRight, ShieldCheck } from "lucide-react";
+import { Check, ChevronRight, Loader2, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Panel, StatTile } from "@/components/autocare/ui";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -13,13 +13,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   currencies,
-  emailValid,
   languages,
   phoneValid,
   useAccountSettings,
   type AccountSettings,
 } from "@/lib/account-settings";
 import { useAutoCare } from "@/lib/autocare-store";
+import { authErrorMessage, passwordStrength, useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 const sections = {
   personal: { title: "Personal information", blurb: "Your name and contact details." },
@@ -34,6 +35,13 @@ const sections = {
 } as const;
 
 type SectionKey = keyof typeof sections;
+
+/** Personal-information draft, mirroring the writable `profiles` columns. */
+interface Identity {
+  first: string;
+  last: string;
+  phone: string;
+}
 
 export const Route = createFileRoute("/_authenticated/account/$section")({
   head: ({ params }) => {
@@ -60,21 +68,35 @@ export const Route = createFileRoute("/_authenticated/account/$section")({
 /** Sticky, always-reachable Save / Cancel bar (mobile-safe). */
 function ActionBar({
   dirty,
+  busy = false,
   onSave,
   onCancel,
 }: {
   dirty: boolean;
+  /** Blocks a second submit while a save is in flight. */
+  busy?: boolean;
   onSave: () => void;
   onCancel: () => void;
 }) {
   return (
     <div className="sticky bottom-20 z-10 -mx-4 mt-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 md:bottom-0">
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="secondary" className="min-h-11 w-full sm:w-auto" onClick={onCancel} disabled={!dirty}>
+        <Button
+          variant="secondary"
+          className="min-h-11 w-full sm:w-auto"
+          onClick={onCancel}
+          disabled={!dirty || busy}
+        >
           Cancel
         </Button>
-        <Button className="min-h-11 w-full sm:w-auto" onClick={onSave} disabled={!dirty}>
-          <Check /> Save changes
+        <Button
+          className="min-h-11 w-full sm:w-auto"
+          onClick={onSave}
+          disabled={!dirty || busy}
+          aria-busy={busy}
+        >
+          {busy ? <Loader2 className="animate-spin" /> : <Check />}
+          {busy ? "Saving…" : "Save changes"}
         </Button>
       </div>
     </div>
@@ -117,12 +139,14 @@ function ToggleRow({
   description,
   checked,
   onChange,
+  disabled = false,
 }: {
   id: string;
   label: string;
   description: string;
   checked: boolean;
   onChange: (v: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-3.5 first:pt-0 last:pb-0">
@@ -132,7 +156,13 @@ function ToggleRow({
         </Label>
         <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
       </div>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} aria-describedby={`${id}-desc`} />
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={onChange}
+        disabled={disabled}
+        aria-describedby={`${id}-desc`}
+      />
       <span id={`${id}-desc`} className="sr-only">
         {description}
       </span>
@@ -144,15 +174,150 @@ function AccountSection() {
   const { section } = Route.useParams();
   const navigate = useNavigate();
   const meta = sections[section as SectionKey];
-  const { settings, save, loaded } = useAccountSettings();
+  const { profile, profileLoading, user: authUser, updateProfile } = useAuth();
+  const { settings, save, loaded } = useAccountSettings(authUser?.id);
   const { vehicles } = useAutoCare();
+
   const [draft, setDraft] = useState<AccountSettings>(settings);
 
   useEffect(() => {
     setDraft(settings);
   }, [settings]);
 
-  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(settings), [draft, settings]);
+  const dirty = useMemo(
+    () => JSON.stringify(draft) !== JSON.stringify(settings),
+    [draft, settings],
+  );
+
+  /* ---- personal information: backed by the Supabase profile, not storage ---- */
+
+  const identityOf = useCallback(
+    (): Identity => ({
+      first: profile?.first_name ?? "",
+      last: profile?.last_name ?? "",
+      phone: profile?.phone ?? "",
+    }),
+    [profile],
+  );
+
+  const [identity, setIdentity] = useState<Identity>(identityOf);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Re-seed from the profile whenever it loads or changes underneath us.
+  useEffect(() => {
+    setIdentity(identityOf());
+    setSaveError(null);
+  }, [identityOf]);
+
+  const identityErrors = {
+    first: identity.first.trim().length < 2 ? "Enter your first name." : "",
+    phone: phoneValid(identity.phone) ? "" : "Enter a valid phone number.",
+  };
+  const saved = identityOf();
+  const identityDirty =
+    identity.first !== saved.first ||
+    identity.last !== saved.last ||
+    identity.phone !== saved.phone;
+
+  /** Saves to Supabase and only reports success once the write is confirmed. */
+  const saveIdentity = async () => {
+    if (saving) return;
+    if (Object.values(identityErrors).some(Boolean)) {
+      toast.error("Fix the highlighted fields before saving");
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateProfile({
+        first_name: identity.first.trim(),
+        last_name: identity.last.trim(),
+        phone: identity.phone.trim(),
+      });
+      toast.success("Personal information saved");
+    } catch (err) {
+      // Always logged with the original Supabase error so a failure can be
+      // diagnosed instead of being hidden behind friendly copy.
+      console.error("[AutoCare] profile save failed", err);
+      const message = err instanceof Error ? err.message : String(err);
+      const friendly = "We couldn't save your details. Check your connection and try again.";
+      setSaveError(import.meta.env.DEV ? `${friendly} (${message})` : friendly);
+      toast.error(friendly);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /* ---- password: changed against Supabase auth, never only on this device ---- */
+
+  const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
+  const [pwErrors, setPwErrors] = useState<{
+    current?: string;
+    next?: string;
+    confirm?: string;
+  }>({});
+  const [changing, setChanging] = useState(false);
+
+  /**
+   * A password change affects the account everywhere, so nothing is reported to
+   * the user until Supabase has accepted it.
+   *
+   * The current password is re-checked first: `updateUser` only needs a valid
+   * session, so without this an unattended signed-in device could change the
+   * account password, and the field the form already collects would be
+   * decorative.
+   */
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (changing) return;
+
+    const errors: typeof pwErrors = {};
+    if (!pw.current) errors.current = "Enter your current password.";
+    if (pw.next.length < 8) errors.next = "Use at least 8 characters.";
+    else if (passwordStrength(pw.next).score <= 2)
+      errors.next = "That password is too weak. Mix upper and lower case, numbers or symbols.";
+    else if (pw.next === pw.current)
+      errors.next = "Choose a password different from your current one.";
+    if (pw.confirm !== pw.next) errors.confirm = "The passwords do not match.";
+    setPwErrors(errors);
+    if (Object.keys(errors).length) return;
+
+    const email = authUser?.email;
+    if (!email) {
+      toast.error("We couldn't confirm your account. Please sign in again.");
+      return;
+    }
+
+    setChanging(true);
+    try {
+      const check = await supabase.auth.signInWithPassword({ email, password: pw.current });
+      if (check.error) {
+        // A wrong current password is a field problem, not an account problem;
+        // anything else (rate limiting, network) keeps the shared friendly copy.
+        if ((check.error.message ?? "").toLowerCase().includes("invalid login credentials")) {
+          setPwErrors({ current: "That current password is not correct." });
+        } else {
+          toast.error(authErrorMessage(check.error.message));
+        }
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({ password: pw.next });
+      if (error) {
+        toast.error(authErrorMessage(error.message));
+        return;
+      }
+
+      setPw({ current: "", next: "", confirm: "" });
+      toast.success("Password updated");
+    } catch (err) {
+      console.error("[AutoCare] password change failed", err);
+      toast.error("We couldn't update your password. Check your connection and try again.");
+    } finally {
+      setChanging(false);
+    }
+  };
 
   if (!meta) {
     return (
@@ -170,18 +335,8 @@ function AccountSection() {
     );
   }
 
-  const errors = {
-    fullName: draft.fullName.trim().length < 2 ? "Enter your full name." : "",
-    email: emailValid(draft.email) ? "" : "Enter a valid email address.",
-    phone: phoneValid(draft.phone) ? "" : "Enter a valid phone number.",
-  };
-  const hasErrors = Object.values(errors).some(Boolean);
-
+  /** Device-local preference sections. Personal information uses saveIdentity. */
   const commit = () => {
-    if (hasErrors) {
-      toast.error("Fix the highlighted fields before saving");
-      return;
-    }
     save(draft);
     toast.success(`${meta.title} saved`);
   };
@@ -191,7 +346,7 @@ function AccountSection() {
 
   return (
     <AppShell title={meta.title} subtitle={meta.blurb} backTo="/profile" backLabel="Profile">
-      {!loaded ? (
+      {!loaded || profileLoading ? (
         <div className="space-y-3">
           <Skeleton className="h-24 w-full rounded-2xl" />
           <Skeleton className="h-40 w-full rounded-2xl" />
@@ -205,95 +360,166 @@ function AccountSection() {
                   className="grid gap-4 sm:grid-cols-2"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    commit();
+                    void saveIdentity();
                   }}
                 >
-                  <Field id="fullName" label="Full name" error={errors.fullName}>
+                  <Field id="firstName" label="First name" error={identityErrors.first}>
                     <Input
-                      id="fullName"
+                      id="firstName"
                       className="w-full"
-                      value={draft.fullName}
-                      autoComplete="name"
-                      aria-invalid={!!errors.fullName}
-                      aria-describedby={errors.fullName ? "fullName-error" : undefined}
-                      onChange={(e) => set("fullName", e.target.value)}
+                      value={identity.first}
+                      autoComplete="given-name"
+                      disabled={saving}
+                      aria-invalid={!!identityErrors.first}
+                      aria-describedby={identityErrors.first ? "firstName-error" : undefined}
+                      onChange={(e) => setIdentity((i) => ({ ...i, first: e.target.value }))}
                     />
                   </Field>
-                  <Field id="email" label="Email address" error={errors.email}>
+                  <Field id="lastName" label="Last name">
                     <Input
-                      id="email"
-                      type="email"
-                      inputMode="email"
+                      id="lastName"
                       className="w-full"
-                      value={draft.email}
-                      autoComplete="email"
-                      aria-invalid={!!errors.email}
-                      aria-describedby={errors.email ? "email-error" : undefined}
-                      onChange={(e) => set("email", e.target.value)}
+                      value={identity.last}
+                      autoComplete="family-name"
+                      disabled={saving}
+                      onChange={(e) => setIdentity((i) => ({ ...i, last: e.target.value }))}
                     />
                   </Field>
-                  <Field id="phone" label="Phone number" hint="Used for booking updates." error={errors.phone}>
+                  <Field
+                    id="phone"
+                    label="Phone number"
+                    hint="Used for booking updates."
+                    error={identityErrors.phone}
+                  >
                     <Input
                       id="phone"
                       type="tel"
                       inputMode="tel"
                       className="w-full"
-                      value={draft.phone}
+                      value={identity.phone}
                       autoComplete="tel"
-                      aria-invalid={!!errors.phone}
-                      aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
-                      onChange={(e) => set("phone", e.target.value)}
+                      disabled={saving}
+                      aria-invalid={!!identityErrors.phone}
+                      aria-describedby={identityErrors.phone ? "phone-error" : "phone-hint"}
+                      onChange={(e) => setIdentity((i) => ({ ...i, phone: e.target.value }))}
                     />
                   </Field>
-                  <button type="submit" className="sr-only">
+                  <Field
+                    id="email"
+                    label="Email address"
+                    hint="The address you sign in with. Changing it needs email verification, which isn't available yet."
+                  >
+                    <Input
+                      id="email"
+                      type="email"
+                      className="w-full"
+                      value={authUser?.email ?? profile?.email ?? ""}
+                      autoComplete="email"
+                      readOnly
+                      disabled
+                      aria-describedby="email-hint"
+                    />
+                  </Field>
+                  <button type="submit" className="sr-only" disabled={saving}>
                     Save changes
                   </button>
                 </form>
+                {saveError ? (
+                  <p role="alert" className="mt-3 text-xs text-destructive">
+                    {saveError}
+                  </p>
+                ) : null}
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+              <ActionBar
+                dirty={identityDirty}
+                busy={saving}
+                onSave={() => void saveIdentity()}
+                onCancel={() => {
+                  setIdentity(identityOf());
+                  setSaveError(null);
+                }}
+              />
             </>
           )}
 
           {section === "security" && (
             <>
               <Panel title="Change password">
-                <form
-                  className="grid gap-4 sm:grid-cols-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    toast.success("Password updated on this device");
-                    (e.currentTarget as HTMLFormElement).reset();
-                  }}
-                >
-                  <Field id="current-password" label="Current password">
-                    <Input id="current-password" type="password" autoComplete="current-password" className="w-full" required />
+                <form className="grid gap-4 sm:grid-cols-2" onSubmit={changePassword}>
+                  <Field id="current-password" label="Current password" error={pwErrors.current}>
+                    <Input
+                      id="current-password"
+                      type="password"
+                      autoComplete="current-password"
+                      value={pw.current}
+                      onChange={(e) => setPw({ ...pw, current: e.target.value })}
+                      aria-invalid={!!pwErrors.current}
+                      aria-describedby={pwErrors.current ? "current-password-error" : undefined}
+                      className="w-full"
+                      required
+                    />
                   </Field>
-                  <Field id="new-password" label="New password" hint="At least 8 characters.">
+                  <Field
+                    id="new-password"
+                    label="New password"
+                    hint="At least 8 characters."
+                    error={pwErrors.next}
+                  >
                     <Input
                       id="new-password"
                       type="password"
                       autoComplete="new-password"
                       minLength={8}
-                      aria-describedby="new-password-hint"
+                      value={pw.next}
+                      onChange={(e) => setPw({ ...pw, next: e.target.value })}
+                      aria-invalid={!!pwErrors.next}
+                      aria-describedby={pwErrors.next ? "new-password-error" : "new-password-hint"}
+                      className="w-full"
+                      required
+                    />
+                  </Field>
+                  <Field
+                    id="confirm-password"
+                    label="Confirm new password"
+                    error={pwErrors.confirm}
+                  >
+                    <Input
+                      id="confirm-password"
+                      type="password"
+                      autoComplete="new-password"
+                      value={pw.confirm}
+                      onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
+                      aria-invalid={!!pwErrors.confirm}
+                      aria-describedby={pwErrors.confirm ? "confirm-password-error" : undefined}
                       className="w-full"
                       required
                     />
                   </Field>
                   <div className="sm:col-span-2">
-                    <Button type="submit" className="min-h-11 w-full sm:w-auto">
-                      Update password
+                    <Button
+                      type="submit"
+                      disabled={changing}
+                      aria-busy={changing}
+                      className="min-h-11 w-full sm:w-auto"
+                    >
+                      {changing ? <Loader2 className="animate-spin" /> : null}
+                      {changing ? "Updating…" : "Update password"}
                     </Button>
                   </div>
                 </form>
               </Panel>
               <Panel title="Two-factor authentication">
+                {/* Nothing in the sign-in path enforces this yet, so the control
+                    is shown off and disabled rather than implying the account is
+                    protected. The stored preference is left untouched. */}
                 <ul className="divide-y divide-border">
                   <ToggleRow
                     id="two-factor"
                     label="Require a code at sign-in"
-                    description="Adds a one-time code sent to your email."
-                    checked={draft.security.twoFactor}
-                    onChange={(v) => set("security", { ...draft.security, twoFactor: v })}
+                    description="Not available yet. You'll be able to turn this on here once two-factor sign-in is supported."
+                    checked={false}
+                    onChange={() => {}}
+                    disabled
                   />
                 </ul>
               </Panel>
@@ -310,7 +536,9 @@ function AccountSection() {
                     label="Maintenance reminders"
                     description="Alerts when a service is due or overdue."
                     checked={draft.notifications.maintenance}
-                    onChange={(v) => set("notifications", { ...draft.notifications, maintenance: v })}
+                    onChange={(v) =>
+                      set("notifications", { ...draft.notifications, maintenance: v })
+                    }
                   />
                   <ToggleRow
                     id="notify-bookings"
@@ -344,7 +572,10 @@ function AccountSection() {
               <p className="mb-3 text-xs text-muted-foreground">
                 Choose Light, Dark, or follow your device setting. Saved on this device.
               </p>
-              <ThemeToggle showLabels className="w-full justify-between sm:w-auto sm:justify-start" />
+              <ThemeToggle
+                showLabels
+                className="w-full justify-between sm:w-auto sm:justify-start"
+              />
             </Panel>
           )}
 
@@ -358,9 +589,15 @@ function AccountSection() {
                   aria-label={section === "language" ? "App language" : "Display currency"}
                 >
                   {(section === "language" ? languages : currencies).map((o) => (
-                    <div key={o.value} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-3.5">
+                    <div
+                      key={o.value}
+                      className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 py-3.5"
+                    >
                       <RadioGroupItem id={`opt-${o.value}`} value={o.value} />
-                      <Label htmlFor={`opt-${o.value}`} className="min-w-0 break-words text-sm font-normal">
+                      <Label
+                        htmlFor={`opt-${o.value}`}
+                        className="min-w-0 break-words text-sm font-normal"
+                      >
                         {o.label}
                       </Label>
                     </div>
@@ -382,10 +619,20 @@ function AccountSection() {
                   }}
                 >
                   <Field id="city" label="City">
-                    <Input id="city" className="w-full" value={draft.city} onChange={(e) => set("city", e.target.value)} />
+                    <Input
+                      id="city"
+                      className="w-full"
+                      value={draft.city}
+                      onChange={(e) => set("city", e.target.value)}
+                    />
                   </Field>
                   <Field id="state" label="State / region">
-                    <Input id="state" className="w-full" value={draft.state} onChange={(e) => set("state", e.target.value)} />
+                    <Input
+                      id="state"
+                      className="w-full"
+                      value={draft.state}
+                      onChange={(e) => set("state", e.target.value)}
+                    />
                   </Field>
                   <Field id="country" label="Country" hint="Used to rank nearby workshops first.">
                     <Input
@@ -449,8 +696,18 @@ function AccountSection() {
                 </div>
                 <div className="mt-4 space-y-3">
                   {[
-                    { key: "free", name: "Free", price: "₦0", perks: "1–3 vehicles, reminders, passport export" },
-                    { key: "plus", name: "AutoCare Plus", price: "₦3,500/mo", perks: "Unlimited vehicles, priority booking, PDF branding" },
+                    {
+                      key: "free",
+                      name: "Free",
+                      price: "₦0",
+                      perks: "1–3 vehicles, reminders, passport export",
+                    },
+                    {
+                      key: "plus",
+                      name: "AutoCare Plus",
+                      price: "₦3,500/mo",
+                      perks: "Unlimited vehicles, priority booking, PDF branding",
+                    },
                   ].map((p) => (
                     <button
                       key={p.key}
@@ -458,7 +715,9 @@ function AccountSection() {
                       aria-pressed={draft.plan === p.key}
                       onClick={() => set("plan", p.key as AccountSettings["plan"])}
                       className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
-                        draft.plan === p.key ? "border-primary bg-primary/10" : "border-border bg-surface"
+                        draft.plan === p.key
+                          ? "border-primary bg-primary/10"
+                          : "border-border bg-surface"
                       }`}
                     >
                       <span className="min-w-0">
@@ -495,7 +754,10 @@ function AccountSection() {
 
           <p className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 pb-2 text-xs text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-            <span>Settings are stored on this device until Cloud accounts are enabled.</span>
+            <span>
+              Your name and phone number are saved to your AutoCare account. Language, currency,
+              location and the other preferences here are kept on this device.
+            </span>
           </p>
         </div>
       )}

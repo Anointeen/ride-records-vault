@@ -12,14 +12,20 @@ import { authErrorMessage, emailPattern, useAuth } from "@/lib/auth";
 export const Route = createFileRoute("/auth/verify-email")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>) => ({
-    email: typeof search['email'] === "string" ? (search['email'] as string) : undefined,
+    email: typeof search["email"] === "string" ? (search["email"] as string) : undefined,
   }),
   head: () => ({
     meta: [
       { title: "Verify Your Email | AutoCare" },
-      { name: "description", content: "Verify your email address to secure your AutoCare account." },
+      {
+        name: "description",
+        content: "Verify your email address to secure your AutoCare account.",
+      },
       { property: "og:title", content: "Verify Your Email | AutoCare" },
-      { property: "og:description", content: "Verify your email address to secure your AutoCare account." },
+      {
+        property: "og:description",
+        content: "Verify your email address to secure your AutoCare account.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },

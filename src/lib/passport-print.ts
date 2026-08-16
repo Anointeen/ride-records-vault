@@ -1,4 +1,12 @@
-import { TODAY, formatDate, km, orDash, vehicleLabel, type ServiceRecord, type Vehicle } from "@/lib/autocare-data";
+import {
+  formatDate,
+  km,
+  orDash,
+  todayISO,
+  vehicleLabel,
+  type ServiceRecord,
+  type Vehicle,
+} from "@/lib/autocare-data";
 import type { VehicleHealth } from "@/lib/autocare-store";
 
 interface PrintInput {
@@ -9,8 +17,7 @@ interface PrintInput {
   publicView?: boolean;
 }
 
-const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
  * Opens a clean, print-optimised rendering of the passport so the user can
@@ -54,7 +61,7 @@ export function printPassport({ vehicle, health, verified, selfReported, publicV
 </style></head>
 <body>
   <h1>AutoCare — Digital Vehicle Passport</h1>
-  <p class="sub">${esc(vehicleLabel(vehicle))} ${esc(vehicle.trim)} · ${esc(vehicle.plate)} · generated ${esc(formatDate(TODAY))}${publicView ? " · shared read-only copy" : ""}</p>
+  <p class="sub">${esc(vehicleLabel(vehicle))} ${esc(vehicle.trim)} · ${esc(vehicle.plate)} · generated ${esc(formatDate(todayISO()))}${publicView ? " · shared read-only copy" : ""}</p>
 
   <h2>Vehicle</h2>
   <div class="grid">
@@ -90,8 +97,9 @@ export function printPassport({ vehicle, health, verified, selfReported, publicV
   </table>
 
   <footer>
-    Verified records were booked and completed through AutoCare. Self-reported records were entered by the
-    owner. Health scores are estimates based on recorded data, not a professional diagnosis.
+    Verified records were confirmed through AutoCare by the workshop that carried out the work.
+    Self-reported records were entered by the owner. Health scores are estimates based on recorded
+    data, not a professional diagnosis.
   </footer>
   <script>window.onload = () => { window.focus(); window.print(); };</script>
 </body></html>`;

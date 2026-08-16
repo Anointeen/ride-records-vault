@@ -12,12 +12,13 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Panel, StatusBadge } from "@/components/autocare/ui";
-import { useAutoCare } from "@/lib/autocare-store";
+import { BookingDateTime } from "@/components/autocare/BookingDateTime";
+import { PAST_SLOT, SLOT_TAKEN, useAutoCare } from "@/lib/autocare-store";
+import { formatTimeLabel, isSlotAvailable } from "@/lib/booking-availability";
 import {
-  TODAY,
   bookingStatusMeta,
   formatDate,
-  formatShortDate,
+  formatLongDate,
   naira,
   serviceCatalog,
   vehicleLabel,
@@ -30,17 +31,6 @@ function hash(str: string) {
   let h = 0;
   for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 9973;
   return h;
-}
-
-function nextDays(count: number) {
-  const out: string[] = [];
-  const d = new Date(`${TODAY}T00:00:00`);
-  for (let i = 1; i <= count; i++) {
-    const n = new Date(d);
-    n.setDate(d.getDate() + i);
-    out.push(n.toISOString().slice(0, 10));
-  }
-  return out;
 }
 
 export interface BookingFlowPreset {
@@ -60,7 +50,17 @@ export function BookingFlow({
   onOpenChange: (open: boolean) => void;
   preset?: BookingFlowPreset;
 }) {
-  const { providers, vehicles, selectedVehicleId, createBooking, selectVehicle } = useAutoCare();
+  const {
+    providers,
+    providersLoading,
+    providersError,
+    retryProviders,
+    state,
+    vehicles,
+    selectedVehicleId,
+    createBooking,
+    selectVehicle,
+  } = useAutoCare();
   const [step, setStep] = useState(0);
   const [providerId, setProviderId] = useState<string | undefined>();
   const [service, setService] = useState<string | undefined>();
@@ -69,6 +69,8 @@ export function BookingFlow({
   const [time, setTime] = useState<string | undefined>();
   const [notes, setNotes] = useState("");
   const [created, setCreated] = useState<Booking | null>(null);
+  /** Blocks a second confirm while the slot is being claimed in the database. */
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -80,6 +82,7 @@ export function BookingFlow({
     setTime(undefined);
     setNotes("");
     setCreated(null);
+    setSubmitting(false);
   }, [open, preset?.providerId, preset?.service, selectedVehicleId, vehicles]);
 
   const provider = providers.find((p) => p.id === providerId);
@@ -91,13 +94,12 @@ export function BookingFlow({
       : providers;
     const pool = list.length ? list : providers;
     return [...pool].sort(
-      (a, b) => Number(b.verified) - Number(a.verified) || b.rating - a.rating || a.distanceKm - b.distanceKm,
+      (a, b) =>
+        Number(b.verified) - Number(a.verified) ||
+        b.rating - a.rating ||
+        a.distanceKm - b.distanceKm,
     );
   }, [providers, preset?.service]);
-
-  const days = useMemo(() => nextDays(12), []);
-  const dayAvailable = (d: string) => provider && hash(provider.id + d) % 5 !== 0;
-  const slotAvailable = (d: string, t: string) => provider && hash(provider.id + d + t) % 4 !== 0;
 
   const estimate = useMemo(() => {
     if (!provider || !service) return undefined;
@@ -109,23 +111,84 @@ export function BookingFlow({
     !!providerId,
     !!service,
     !!vehicleId,
-    !!date && !!time,
+    // Not just "something is selected" — the slot has to still be bookable.
+    !!date && !!time && isSlotAvailable(provider, date, time),
     true,
     true,
   ][step];
 
-  const submit = () => {
+  const submit = async () => {
+    if (submitting) return;
     if (!providerId || !service || !vehicleId || !date || !time) return;
-    const booking = createBooking({
-      vehicleId,
-      providerId,
-      service,
-      date,
-      time,
-      price: estimate,
-      notes: notes.trim() || undefined,
-      maintenanceId: preset?.maintenanceId,
-    });
+
+    // Re-check the slot at the moment of booking. The dialog can sit open long
+    // enough for the chosen time to pass or the day to roll over, so the slot
+    // that was offered may no longer be bookable.
+    if (!isSlotAvailable(provider, date, time)) {
+      setTime(undefined);
+      setStep(3);
+      toast.error("That appointment time is no longer available", {
+        description: "Please choose another time.",
+      });
+      return;
+    }
+
+    // A clash with one of this owner's own bookings is something we can see;
+    // another customer's booking is not visible to us under RLS.
+    const clash = state.bookings.some(
+      (b) =>
+        b.providerId === providerId &&
+        b.date === date &&
+        b.time === time &&
+        b.status !== "cancelled",
+    );
+    if (clash) {
+      setTime(undefined);
+      setStep(3);
+      toast.error("You already have a booking at that time", {
+        description: "Choose a different time for this service.",
+      });
+      return;
+    }
+
+    let booking: Booking;
+    setSubmitting(true);
+    try {
+      booking = await createBooking({
+        vehicleId,
+        providerId,
+        service,
+        date,
+        time,
+        price: estimate,
+        notes: notes.trim() || undefined,
+        maintenanceId: preset?.maintenanceId,
+      });
+    } catch (err) {
+      // Nothing was created. Keep the user in the flow, on the step where they
+      // can pick again, with the dead selection cleared so the slot list
+      // re-evaluates against current availability.
+      const reason = err instanceof Error ? err.message : "";
+      setTime(undefined);
+      setStep(3);
+      if (reason === SLOT_TAKEN) {
+        toast.error("That time slot was just booked", {
+          description: "Please choose another time.",
+        });
+      } else if (reason === PAST_SLOT) {
+        setDate(undefined);
+        toast.error("That appointment time has already passed", {
+          description: "Please choose a later date and time.",
+        });
+      } else {
+        toast.error("We couldn't complete your booking", {
+          description: "Check your connection and try again.",
+        });
+      }
+      return;
+    } finally {
+      setSubmitting(false);
+    }
     // Keep the whole app on the vehicle that was just booked, so the booking,
     // activity and (later) verified record are visible where the user expects them.
     if (vehicleId !== selectedVehicleId) selectVehicle(vehicleId);
@@ -135,7 +198,13 @@ export function BookingFlow({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto sm:w-full">
+      <DialogContent
+        className={cn(
+          "max-h-[88vh] w-[calc(100vw-1.5rem)] overflow-y-auto sm:w-full",
+          // The date/time step needs room for a calendar beside the slot list.
+          !created && step === 3 ? "max-w-3xl" : "max-w-lg",
+        )}
+      >
         {created ? (
           <>
             <DialogHeader>
@@ -154,10 +223,13 @@ export function BookingFlow({
                   ["Provider", provider?.name ?? "—"],
                   ["Vehicle", vehicle ? vehicleLabel(vehicle) : "—"],
                   ["Service", created.service],
-                  ["Date", formatDate(created.date)],
-                  ["Time", created.time],
+                  ["Date", formatLongDate(created.date)],
+                  ["Time", formatTimeLabel(created.time)],
                   ["Location", provider?.address ?? "—"],
-                  ["Estimated price", created.price ? `${naira(created.price)} est.` : "On inspection"],
+                  [
+                    "Estimated price",
+                    created.price ? `${naira(created.price)} est.` : "On inspection",
+                  ],
                 ].map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 py-2.5">
                     <dt className="text-muted-foreground">{k}</dt>
@@ -166,12 +238,15 @@ export function BookingFlow({
                 ))}
               </dl>
               <div className="mt-3">
-                <StatusBadge status={bookingStatusMeta[created.status].tone} label={bookingStatusMeta[created.status].label} />
+                <StatusBadge
+                  status={bookingStatusMeta[created.status].tone}
+                  label={bookingStatusMeta[created.status].label}
+                />
               </div>
             </Panel>
             <p className="text-xs text-muted-foreground">
-              The provider will confirm shortly. When the service is completed, AutoCare automatically
-              adds a 🛡️ Verified record to this vehicle's history and passport.
+              The provider will confirm shortly. Once the work is done, mark the booking completed
+              and it joins this vehicle's history and passport as a 📝 self-reported record.
             </p>
             <DialogFooter>
               <Button onClick={() => onOpenChange(false)}>Done</Button>
@@ -188,7 +263,10 @@ export function BookingFlow({
 
             <ol className="grid grid-cols-6 gap-1">
               {steps.map((s, i) => (
-                <li key={s} className={cn("h-1.5 rounded-full", i <= step ? "bg-primary" : "bg-muted")} />
+                <li
+                  key={s}
+                  className={cn("h-1.5 rounded-full", i <= step ? "bg-primary" : "bg-muted")}
+                />
               ))}
             </ol>
 
@@ -200,14 +278,18 @@ export function BookingFlow({
                     onClick={() => setProviderId(p.id)}
                     className={cn(
                       "w-full rounded-2xl border p-3 text-left transition-colors",
-                      p.id === providerId ? "border-primary bg-primary/10" : "border-border bg-surface",
+                      p.id === providerId
+                        ? "border-primary bg-primary/10"
+                        : "border-border bg-surface",
                     )}
                   >
                     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                       <div className="min-w-0">
                         <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
                           {p.name}
-                          {p.verified ? <BadgeCheck className="size-4 shrink-0 text-primary" /> : null}
+                          {p.verified ? (
+                            <BadgeCheck className="size-4 shrink-0 text-primary" />
+                          ) : null}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {p.category} · {p.distanceKm} km · {p.address}
@@ -233,7 +315,9 @@ export function BookingFlow({
                       onClick={() => setService(s)}
                       className={cn(
                         "min-h-11 rounded-xl border px-3 py-2.5 text-left text-sm",
-                        s === service ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface",
+                        s === service
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border bg-surface",
                       )}
                     >
                       {s}
@@ -250,7 +334,9 @@ export function BookingFlow({
                       onClick={() => setVehicleId(v.id)}
                       className={cn(
                         "w-full rounded-xl border px-3 py-3 text-left text-sm",
-                        v.id === vehicleId ? "border-primary bg-primary/10" : "border-border bg-surface",
+                        v.id === vehicleId
+                          ? "border-primary bg-primary/10"
+                          : "border-border bg-surface",
                       )}
                     >
                       <span className="block font-medium">{vehicleLabel(v)}</span>
@@ -262,63 +348,20 @@ export function BookingFlow({
                 </div>
               )}
 
-              {step === 3 && provider && (
-                <div className="space-y-4">
-                  <div>
-                    <p className="mb-2 text-xs font-medium text-muted-foreground">Available dates</p>
-                    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-                      {days.map((d) => {
-                        const avail = dayAvailable(d);
-                        return (
-                          <button
-                            key={d}
-                            disabled={!avail}
-                            onClick={() => {
-                              setDate(d);
-                              setTime(undefined);
-                            }}
-                            className={cn(
-                              "min-h-16 w-20 shrink-0 rounded-xl border px-2 py-2 text-center text-xs",
-                              !avail && "cursor-not-allowed opacity-40",
-                              d === date ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface",
-                            )}
-                          >
-                            <span className="block">{formatShortDate(d).split(",")[0]}</span>
-                            <span className="block text-sm font-semibold">
-                              {formatShortDate(d).split(", ")[1]}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  {date ? (
-                    <div>
-                      <p className="mb-2 text-xs font-medium text-muted-foreground">Time slots</p>
-                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                        {provider.slots.map((t) => {
-                          const avail = slotAvailable(date, t);
-                          return (
-                            <button
-                              key={t}
-                              disabled={!avail}
-                              onClick={() => setTime(t)}
-                              className={cn(
-                                "min-h-11 rounded-xl border text-sm",
-                                !avail && "cursor-not-allowed line-through opacity-40",
-                                t === time ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface",
-                              )}
-                            >
-                              {t}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">Pick a date to see available times.</p>
-                  )}
-                </div>
+              {step === 3 && (
+                <BookingDateTime
+                  provider={provider}
+                  date={date}
+                  time={time}
+                  onSelectDate={(d) => {
+                    setDate(d);
+                    setTime(undefined);
+                  }}
+                  onSelectTime={setTime}
+                  loading={providersLoading}
+                  error={providersError}
+                  onRetry={retryProviders}
+                />
               )}
 
               {step === 4 && (
@@ -360,26 +403,40 @@ export function BookingFlow({
                     notes={notes}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Confirming sends this request to {provider?.name}. You can cancel or reschedule from
-                    My bookings while the booking is Pending or Confirmed.
+                    Confirming sends this request to {provider?.name}. You can cancel or reschedule
+                    from My bookings while the booking is Pending or Confirmed.
                   </p>
                 </div>
               )}
             </div>
 
-            <DialogFooter className="gap-2 sm:justify-between">
+            {/* Sticks to the bottom of the scrolling dialog so Continue stays
+                reachable on a phone without scrolling back past the slots. */}
+            <DialogFooter className="sticky bottom-0 z-10 -mx-6 -mb-6 gap-2 border-t border-border bg-background px-6 py-3 sm:justify-between">
               <Button
                 variant="ghost"
+                className="min-h-11"
                 onClick={() => (step === 0 ? onOpenChange(false) : setStep((s) => s - 1))}
               >
                 <ChevronLeft /> {step === 0 ? "Cancel" : "Back"}
               </Button>
               {step < steps.length - 1 ? (
-                <Button disabled={!canContinue} onClick={() => setStep((s) => s + 1)}>
+                <Button
+                  className="min-h-11"
+                  disabled={!canContinue}
+                  onClick={() => setStep((s) => s + 1)}
+                >
                   Continue
                 </Button>
               ) : (
-                <Button onClick={submit}>Confirm booking</Button>
+                <Button
+                  className="min-h-11"
+                  disabled={submitting}
+                  aria-busy={submitting}
+                  onClick={() => void submit()}
+                >
+                  {submitting ? "Confirming…" : "Confirm booking"}
+                </Button>
               )}
             </DialogFooter>
           </>
@@ -412,8 +469,8 @@ function BookingSummary({
     ["Vehicle", vehicle ?? "—"],
     ["Provider", provider ?? "—"],
     ["Service", service ?? "—"],
-    ["Date", date ? formatDate(date) : "—"],
-    ["Time", time ?? "—"],
+    ["Date", date ? formatLongDate(date) : "—"],
+    ["Time", time ? formatTimeLabel(time) : "—"],
     ["Location", address ?? "—"],
     ["Estimated price", estimate ? `${naira(estimate)} est.` : "On inspection"],
   ];

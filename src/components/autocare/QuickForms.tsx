@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAutoCare } from "@/lib/autocare-store";
-import { TODAY, fuelTypeOptions, transmissionOptions } from "@/lib/autocare-data";
+import { fuelTypeOptions, todayISO, transmissionOptions } from "@/lib/autocare-data";
 
 /** Fuel type + transmission pickers, shared by Add and Edit vehicle. */
 function SpecFields({
@@ -124,7 +124,13 @@ function FormDialog({
   );
 }
 
-export function UpdateMileageDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function UpdateMileageDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const { vehicle, updateMileage } = useAutoCare();
   const [value, setValue] = useState("");
   useEffect(() => {
@@ -149,7 +155,12 @@ export function UpdateMileageDialog({ open, onOpenChange }: { open: boolean; onO
     >
       <div>
         <Label htmlFor="mileage">Current mileage (km)</Label>
-        <Input id="mileage" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} />
+        <Input
+          id="mileage"
+          inputMode="numeric"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
       </div>
     </FormDialog>
   );
@@ -167,7 +178,7 @@ export function AddRecordDialog({
 }) {
   const { vehicle, addRecord } = useAutoCare();
   const [type, setType] = useState("");
-  const [date, setDate] = useState(TODAY);
+  const [date, setDate] = useState(todayISO());
   const [mileage, setMileage] = useState("");
   const [cost, setCost] = useState("");
   const [workshop, setWorkshop] = useState("");
@@ -176,7 +187,7 @@ export function AddRecordDialog({
   useEffect(() => {
     if (open && vehicle) {
       setType(preset?.type ?? "");
-      setDate(TODAY);
+      setDate(todayISO());
       setMileage(String(vehicle.mileage));
       setCost("");
       setWorkshop("");
@@ -215,7 +226,12 @@ export function AddRecordDialog({
     >
       <div>
         <Label htmlFor="rtype">Service</Label>
-        <Input id="rtype" value={type} onChange={(e) => setType(e.target.value)} placeholder="Engine oil & filter" />
+        <Input
+          id="rtype"
+          value={type}
+          onChange={(e) => setType(e.target.value)}
+          placeholder="Engine oil & filter"
+        />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -224,13 +240,23 @@ export function AddRecordDialog({
         </div>
         <div>
           <Label htmlFor="rmileage">Mileage (km)</Label>
-          <Input id="rmileage" inputMode="numeric" value={mileage} onChange={(e) => setMileage(e.target.value)} />
+          <Input
+            id="rmileage"
+            inputMode="numeric"
+            value={mileage}
+            onChange={(e) => setMileage(e.target.value)}
+          />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
           <Label htmlFor="rcost">Cost (₦)</Label>
-          <Input id="rcost" inputMode="numeric" value={cost} onChange={(e) => setCost(e.target.value)} />
+          <Input
+            id="rcost"
+            inputMode="numeric"
+            value={cost}
+            onChange={(e) => setCost(e.target.value)}
+          />
         </div>
         <div>
           <Label htmlFor="rshop">Workshop</Label>
@@ -245,9 +271,15 @@ export function AddRecordDialog({
   );
 }
 
-export function AddFuelDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function AddFuelDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const { vehicle, addFuel, addExpense, updateMileage } = useAutoCare();
-  const [date, setDate] = useState(TODAY);
+  const [date, setDate] = useState(todayISO());
   const [mileage, setMileage] = useState("");
   const [litres, setLitres] = useState("");
   const [price, setPrice] = useState("");
@@ -255,7 +287,7 @@ export function AddFuelDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 
   useEffect(() => {
     if (open && vehicle) {
-      setDate(TODAY);
+      setDate(todayISO());
       setMileage(String(vehicle.mileage));
       setLitres("");
       setPrice("");
@@ -303,17 +335,32 @@ export function AddFuelDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         </div>
         <div>
           <Label htmlFor="fmileage">Mileage (km)</Label>
-          <Input id="fmileage" inputMode="numeric" value={mileage} onChange={(e) => setMileage(e.target.value)} />
+          <Input
+            id="fmileage"
+            inputMode="numeric"
+            value={mileage}
+            onChange={(e) => setMileage(e.target.value)}
+          />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
           <Label htmlFor="flitres">Litres</Label>
-          <Input id="flitres" inputMode="decimal" value={litres} onChange={(e) => setLitres(e.target.value)} />
+          <Input
+            id="flitres"
+            inputMode="decimal"
+            value={litres}
+            onChange={(e) => setLitres(e.target.value)}
+          />
         </div>
         <div>
           <Label htmlFor="fprice">Price / litre (₦)</Label>
-          <Input id="fprice" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
+          <Input
+            id="fprice"
+            inputMode="numeric"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
         </div>
       </div>
       <div>
@@ -324,16 +371,22 @@ export function AddFuelDialog({ open, onOpenChange }: { open: boolean; onOpenCha
   );
 }
 
-export function AddExpenseDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function AddExpenseDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const { vehicle, addExpense } = useAutoCare();
-  const [date, setDate] = useState(TODAY);
+  const [date, setDate] = useState(todayISO());
   const [category, setCategory] = useState("Maintenance");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
 
   useEffect(() => {
     if (open) {
-      setDate(TODAY);
+      setDate(todayISO());
       setCategory("Maintenance");
       setAmount("");
       setNote("");
@@ -372,7 +425,12 @@ export function AddExpenseDialog({ open, onOpenChange }: { open: boolean; onOpen
       </div>
       <div>
         <Label htmlFor="eamount">Amount (₦)</Label>
-        <Input id="eamount" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <Input
+          id="eamount"
+          inputMode="numeric"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />
       </div>
       <div>
         <Label htmlFor="enote">Note</Label>
@@ -382,7 +440,13 @@ export function AddExpenseDialog({ open, onOpenChange }: { open: boolean; onOpen
   );
 }
 
-export function AddDocumentDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function AddDocumentDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const { vehicle, addDocument } = useAutoCare();
   const [name, setName] = useState("");
   const [expires, setExpires] = useState("");
@@ -411,7 +475,12 @@ export function AddDocumentDialog({ open, onOpenChange }: { open: boolean; onOpe
     >
       <div>
         <Label htmlFor="dname">Document name</Label>
-        <Input id="dname" value={name} onChange={(e) => setName(e.target.value)} placeholder="Insurance — Leadway" />
+        <Input
+          id="dname"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Insurance — Leadway"
+        />
       </div>
       <div>
         <Label htmlFor="dexp">Expires</Label>
@@ -421,7 +490,13 @@ export function AddDocumentDialog({ open, onOpenChange }: { open: boolean; onOpe
   );
 }
 
-export function AddVehicleDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function AddVehicleDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const { addVehicle } = useAutoCare();
   const [form, setForm] = useState({
     nickname: "",
@@ -480,7 +555,7 @@ export function AddVehicleDialog({ open, onOpenChange }: { open: boolean; onOpen
           plate: form.plate.trim() || "—",
           vin: form.vin.trim() || "—",
           photo: "generic",
-          ownedSince: TODAY,
+          ownedSince: todayISO(),
         });
         toast.success("Vehicle added");
         return null;
@@ -499,7 +574,13 @@ export function AddVehicleDialog({ open, onOpenChange }: { open: boolean; onOpen
       <div className="grid grid-cols-2 gap-3">
         <div>
           <Label htmlFor="vyear">Year</Label>
-          <Input id="vyear" inputMode="numeric" value={form.year} onChange={set("year")} placeholder="2020" />
+          <Input
+            id="vyear"
+            inputMode="numeric"
+            value={form.year}
+            onChange={set("year")}
+            placeholder="2020"
+          />
         </div>
         <div>
           <Label htmlFor="vmileage">Mileage (km)</Label>
@@ -625,7 +706,12 @@ export function EditVehicleDialog({
         </div>
         <div>
           <Label htmlFor="evmileage">Mileage (km)</Label>
-          <Input id="evmileage" inputMode="numeric" value={form.mileage} onChange={set("mileage")} />
+          <Input
+            id="evmileage"
+            inputMode="numeric"
+            value={form.mileage}
+            onChange={set("mileage")}
+          />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -686,7 +772,7 @@ export function DeleteVehicleDialog({
       submitLabel="Delete vehicle"
       onSubmit={() => {
         if (!vehicle) return "No vehicle selected.";
-        if (confirmText.trim().toUpperCase() !== "DELETE") return 'Type DELETE to confirm.';
+        if (confirmText.trim().toUpperCase() !== "DELETE") return "Type DELETE to confirm.";
         deleteVehicle(vehicle.id);
         toast.success("Vehicle deleted");
         return null;

@@ -7,8 +7,8 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { user } from "@/lib/autocare-data";
 import { useAutoCare } from "@/lib/autocare-store";
+import { useAccountSettings } from "@/lib/account-settings";
 import { displayName, initialsOf, useAuth } from "@/lib/auth";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -53,9 +53,23 @@ const supportLinks = [
 function Profile() {
   const { vehicles } = useAutoCare();
   const { profile, user: authUser, signOut } = useAuth();
+  const { settings } = useAccountSettings(authUser?.id);
   const navigate = useNavigate();
   const name = displayName(profile, authUser);
   const email = profile?.email ?? authUser?.email ?? "";
+
+  // Only state the app actually knows about this account — no invented location
+  // or join date.
+  const memberSince = profile?.created_at
+    ? new Date(profile.created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric" })
+    : "";
+  const summary = [
+    [settings.city, settings.state].filter(Boolean).join(", "),
+    memberSince ? `Member since ${memberSince}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <AppShell title="Profile" subtitle={email}>
       <div className="space-y-4">
@@ -66,15 +80,13 @@ function Profile() {
             </span>
             <div className="min-w-0">
               <p className="truncate text-base font-semibold">{name}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {user.location} · Member since {user.memberSince}
-              </p>
+              <p className="truncate text-xs text-muted-foreground">{summary || email}</p>
             </div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-3">
             <StatTile label="Vehicles" value={`${vehicles.length}`} />
-            <StatTile label="Plan" value="Free" />
-            <StatTile label="Currency" value={user.currency} />
+            <StatTile label="Plan" value={settings.plan === "plus" ? "AutoCare Plus" : "Free"} />
+            <StatTile label="Currency" value={settings.currency} />
           </div>
         </Panel>
 
@@ -86,7 +98,6 @@ function Profile() {
         </Panel>
 
         <Panel title="Notification preferences">
-
           <ul className="divide-y divide-border">
             {[
               ["Maintenance reminders", true],
@@ -94,9 +105,15 @@ function Profile() {
               ["Document expiry alerts", true],
               ["Product news", false],
             ].map(([label, on]) => (
-              <li key={label as string} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0">
+              <li
+                key={label as string}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 first:pt-0 last:pb-0"
+              >
                 <span className="truncate text-sm">{label}</span>
-                <Switch defaultChecked={on as boolean} onCheckedChange={() => toast.success("Preference saved")} />
+                <Switch
+                  defaultChecked={on as boolean}
+                  onCheckedChange={() => toast.success("Preference saved")}
+                />
               </li>
             ))}
           </ul>
@@ -136,10 +153,14 @@ function Profile() {
           </ul>
         </Panel>
 
-        <Button variant="secondary" className="w-full" onClick={async () => {
+        <Button
+          variant="secondary"
+          className="w-full"
+          onClick={async () => {
             await signOut();
             void navigate({ to: "/auth/sign-in", replace: true });
-          }}>
+          }}
+        >
           <LogOut /> Sign out
         </Button>
 

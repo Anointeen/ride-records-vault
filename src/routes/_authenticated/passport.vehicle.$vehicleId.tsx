@@ -3,9 +3,15 @@ import { toast } from "sonner";
 import { Copy, Link2, Printer, ShieldCheck, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
-import { Panel, StatusBadge, VerificationBadge, EmptyState, DashboardSkeleton } from "@/components/autocare/ui";
+import {
+  Panel,
+  StatusBadge,
+  VerificationBadge,
+  EmptyState,
+  DashboardSkeleton,
+} from "@/components/autocare/ui";
 import { bucketOf, computeHealth, documentStatus, useAutoCare } from "@/lib/autocare-store";
-import { TODAY, formatDate, km, naira, orDash, vehicleLabel } from "@/lib/autocare-data";
+import { formatDate, km, naira, orDash, todayISO, vehicleLabel } from "@/lib/autocare-data";
 import { printPassport } from "@/lib/passport-print";
 
 export const Route = createFileRoute("/_authenticated/passport/vehicle/$vehicleId")({
@@ -20,7 +26,8 @@ export const Route = createFileRoute("/_authenticated/passport/vehicle/$vehicleI
       { property: "og:title", content: "Digital Vehicle Passport | AutoCare" },
       {
         property: "og:description",
-        content: "Compile your vehicle's verified maintenance history into one shareable, exportable report.",
+        content:
+          "Compile your vehicle's verified maintenance history into one shareable, exportable report.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -70,7 +77,9 @@ function PassportPage() {
 
   const token = state.shares[vehicle.id];
   const shareUrl =
-    token && typeof window !== "undefined" ? `${window.location.origin}/passport/${token}` : undefined;
+    token && typeof window !== "undefined"
+      ? `${window.location.origin}/passport/${token}`
+      : undefined;
 
   return (
     <AppShell
@@ -90,7 +99,7 @@ function PassportPage() {
               </h2>
               <p className="text-sm text-muted-foreground">
                 {verified.length} verified · {selfReported.length} self-reported records · generated{" "}
-                {formatDate(TODAY)}
+                {formatDate(todayISO())}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -143,12 +152,16 @@ function PassportPage() {
         <Panel title={`Verified by provider (${verified.length})`}>
           {verified.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              No verified records yet. Book through AutoCare to earn verified history.
+              No verified records. Verification requires confirmation by the workshop that did the
+              work, which AutoCare doesn't support yet.
             </p>
           ) : (
             <ul className="divide-y divide-border">
               {verified.map((r) => (
-                <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0">
+                <li
+                  key={r.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0"
+                >
                   <div className="min-w-0">
                     <p className="truncate text-sm">{r.type}</p>
                     <p className="truncate text-xs text-muted-foreground">
@@ -168,7 +181,10 @@ function PassportPage() {
           ) : (
             <ul className="divide-y divide-border">
               {selfReported.map((r) => (
-                <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0">
+                <li
+                  key={r.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5 first:pt-0 last:pb-0"
+                >
                   <div className="min-w-0">
                     <p className="truncate text-sm">{r.type}</p>
                     <p className="truncate text-xs text-muted-foreground">
@@ -185,10 +201,14 @@ function PassportPage() {
         <Panel title="Maintenance & documents">
           <ul className="space-y-1.5 text-xs text-muted-foreground">
             {overdue.map((m) => (
-              <li key={m.id}>Overdue · {m.type} · {formatDate(m.dueDate)}</li>
+              <li key={m.id}>
+                Overdue · {m.type} · {formatDate(m.dueDate)}
+              </li>
             ))}
             {upcoming.map((m) => (
-              <li key={m.id}>Upcoming · {m.type} · {formatDate(m.dueDate)} at {km(m.dueMileage)}</li>
+              <li key={m.id}>
+                Upcoming · {m.type} · {formatDate(m.dueDate)} at {km(m.dueMileage)}
+              </li>
             ))}
             {documents.map((d) => (
               <li key={d.id}>
@@ -201,7 +221,9 @@ function PassportPage() {
         <Panel title="Share this passport">
           {shareUrl ? (
             <div className="space-y-2">
-              <p className="break-all rounded-xl border border-border bg-surface p-3 text-xs">{shareUrl}</p>
+              <p className="break-all rounded-xl border border-border bg-surface p-3 text-xs">
+                {shareUrl}
+              </p>
               <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
@@ -227,8 +249,8 @@ function PassportPage() {
                 </Button>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Read-only. Buyers and mechanics see the vehicle, health score and service history with verification
-                status — never your contact details, documents or expenses.
+                Read-only. Buyers and mechanics see the vehicle, health score and service history
+                with verification status — never your contact details, documents or expenses.
               </p>
             </div>
           ) : (
