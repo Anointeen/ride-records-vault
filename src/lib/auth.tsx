@@ -16,6 +16,8 @@ export interface Profile {
   last_name: string;
   email: string;
   phone: string;
+  state: string;
+  city: string;
   avatar_url: string | null;
   onboarded: boolean;
   created_at: string;
@@ -240,6 +242,8 @@ type UserMetadata = {
   first_name?: string;
   last_name?: string;
   phone?: string;
+  state?: string;
+  city?: string;
   full_name?: string;
   name?: string;
 };
@@ -274,6 +278,8 @@ export function profileSeed(user: User) {
     last_name: (meta.last_name ?? restOfFull.join(" ")).trim(),
     email: user.email ?? "",
     phone: (meta.phone ?? "").trim(),
+    state: (meta.state ?? "").trim(),
+    city: (meta.city ?? "").trim(),
   };
 }
 

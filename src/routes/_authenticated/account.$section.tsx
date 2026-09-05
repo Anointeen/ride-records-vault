@@ -18,6 +18,8 @@ import {
   useAccountSettings,
   type AccountSettings,
 } from "@/lib/account-settings";
+import { CitySelect, StateSelect } from "@/components/LocationSelects";
+import { resolveLocationPrefill } from "@/lib/nigeria-locations";
 import { useAutoCare } from "@/lib/autocare-store";
 import { authErrorMessage, passwordStrength, useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -246,6 +248,48 @@ function AccountSection() {
       toast.error(friendly);
     } finally {
       setSaving(false);
+    }
+  };
+
+  /* ---- location: state/city live on the profile, country stays per-device ---- */
+
+  // State and city moved to the database when sign-up started collecting them,
+  // so this panel is now the backfill surface for accounts created before that.
+  // Country is still a device preference and keeps its old storage.
+  // What the form opens with. For accounts that predate the structured fields
+  // this may be a prefill rescued from the old free-text values in this
+  // browser's settings — offered, never written on its own.
+  const locationOf = useCallback(
+    () => resolveLocationPrefill(profile, settings),
+    [profile, settings],
+  );
+  const [location, setLocation] = useState(locationOf);
+  const [savingLocation, setSavingLocation] = useState(false);
+
+  useEffect(() => {
+    setLocation(locationOf());
+  }, [locationOf]);
+
+  // Dirtiness is measured against what is actually stored on the profile, not
+  // against the prefill — otherwise a rescued value would open the form looking
+  // clean and the Save button would be disabled on the very data it is offering.
+  const savedLocation = { state: profile?.state ?? "", city: profile?.city ?? "" };
+  const locationDirty =
+    location.state !== savedLocation.state || location.city !== savedLocation.city;
+
+  /** Saves the profile half, then the device half, and only reports once. */
+  const saveLocation = async () => {
+    if (savingLocation) return;
+    setSavingLocation(true);
+    try {
+      if (locationDirty) await updateProfile({ state: location.state, city: location.city });
+      if (dirty) commit();
+      toast.success("Location saved");
+    } catch (err) {
+      console.error("[AutoCare] location save failed", err);
+      toast.error("We couldn't save your location. Check your connection and try again.");
+    } finally {
+      setSavingLocation(false);
     }
   };
 
@@ -615,23 +659,25 @@ function AccountSection() {
                   className="grid gap-4 sm:grid-cols-2"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    commit();
+                    void saveLocation();
                   }}
                 >
-                  <Field id="city" label="City">
-                    <Input
-                      id="city"
-                      className="w-full"
-                      value={draft.city}
-                      onChange={(e) => set("city", e.target.value)}
+                  {/* State and city are stored on the profile, so they are the
+                      same pair sign-up collects and are available to every
+                      device. Country remains a per-device preference. */}
+                  <Field id="state" label="State">
+                    <StateSelect
+                      id="state"
+                      value={location.state}
+                      onChange={(state) => setLocation({ state, city: "" })}
                     />
                   </Field>
-                  <Field id="state" label="State / region">
-                    <Input
-                      id="state"
-                      className="w-full"
-                      value={draft.state}
-                      onChange={(e) => set("state", e.target.value)}
+                  <Field id="city" label="City">
+                    <CitySelect
+                      id="city"
+                      state={location.state}
+                      value={location.city}
+                      onChange={(city) => setLocation((l) => ({ ...l, city }))}
                     />
                   </Field>
                   <Field id="country" label="Country" hint="Used to rank nearby workshops first.">
@@ -648,7 +694,15 @@ function AccountSection() {
                   </button>
                 </form>
               </Panel>
-              <ActionBar dirty={dirty} onSave={commit} onCancel={() => setDraft(settings)} />
+              <ActionBar
+                dirty={dirty || locationDirty}
+                busy={savingLocation}
+                onSave={() => void saveLocation()}
+                onCancel={() => {
+                  setDraft(settings);
+                  setLocation(locationOf());
+                }}
+              />
             </>
           )}
 

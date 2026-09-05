@@ -9,6 +9,7 @@ import { AuthLayout, FieldError, PasswordInput } from "@/components/auth/AuthLay
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { supabase } from "@/integrations/supabase/client";
 import { authErrorMessage, emailPattern, passwordStrength } from "@/lib/auth";
+import { CitySelect, StateSelect } from "@/components/LocationSelects";
 
 export const Route = createFileRoute("/auth/sign-up")({
   head: () => ({
@@ -36,6 +37,8 @@ interface Errors {
   lastName?: string;
   email?: string;
   phone?: string;
+  state?: string;
+  city?: string;
   password?: string;
   confirm?: string;
   terms?: string;
@@ -48,6 +51,8 @@ function SignUp() {
     lastName: "",
     email: "",
     phone: "",
+    state: "",
+    city: "",
     password: "",
     confirm: "",
   });
@@ -66,6 +71,8 @@ function SignUp() {
     if (!emailPattern.test(form.email.trim())) next.email = "Please enter a valid email address.";
     if (form.phone.trim() && !/^[+\d][\d\s-]{6,}$/.test(form.phone.trim()))
       next.phone = "Please enter a valid phone number.";
+    if (!form.state) next.state = "Please select your state.";
+    if (!form.city) next.city = "Please select your city.";
     if (form.password.length < 8) next.password = "Use at least 8 characters.";
     else if (strength.score <= 2)
       next.password = "That password is too weak. Mix upper and lower case, numbers or symbols.";
@@ -85,6 +92,8 @@ function SignUp() {
           first_name: form.firstName.trim(),
           last_name: form.lastName.trim(),
           phone: form.phone.trim(),
+          state: form.state,
+          city: form.city,
         },
       },
     });
@@ -178,6 +187,35 @@ function SignUp() {
             className="min-h-11"
           />
           <FieldError id="phone-error">{errors.phone}</FieldError>
+        </div>
+
+        {/* Location sits after Phone: the contact block first, then where the
+            driver is based. Two columns from sm, matching the First/Last name
+            row at the top of this form. */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="state">State</Label>
+            <StateSelect
+              id="state"
+              value={form.state}
+              invalid={!!errors.state}
+              // Changing state clears the city, so a stale pairing cannot survive.
+              onChange={(state) => setForm((f) => ({ ...f, state, city: "" }))}
+            />
+            <FieldError id="state-error">{errors.state}</FieldError>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="city">City</Label>
+            <CitySelect
+              id="city"
+              state={form.state}
+              value={form.city}
+              invalid={!!errors.city}
+              onChange={set("city")}
+            />
+            <FieldError id="city-error">{errors.city}</FieldError>
+          </div>
         </div>
 
         <div className="space-y-1.5">
