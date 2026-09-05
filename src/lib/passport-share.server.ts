@@ -1,11 +1,17 @@
 /**
- * Server-only resolution of a public passport share token.
+ * Resolution of a public passport share token.
  *
- * `vehicle_shares` stays owner-only at the database level (no broad public
- * policy), so anonymous recipients never query it directly. Instead the token
- * is resolved here with privileged access and only the passport-safe subset of
- * the owner's data is returned: no contact details, expenses or documents URLs.
+ * `vehicle_shares` stays owner-only at the database level (no anon policy), so
+ * anonymous recipients never query it — or any base table — directly. The token
+ * goes to exactly one SECURITY DEFINER function, `get_shared_passport`, which
+ * validates it (exists, not revoked, not expired) and returns the curated
+ * payload for a single vehicle: no owner identity, contact details, other
+ * vehicles, expenses, or document file URLs.
+ *
+ * Validation lives in that function rather than here, so there is one auditable
+ * gate. This module only maps its rows into the app's domain shapes.
  */
+import { getSharedPassport } from "@/lib/passport-rpc";
 import type { MaintenanceItem, ServiceRecord, Vehicle, VehicleDocument } from "@/lib/autocare-data";
 
 export interface SharedPassportPayload {
@@ -23,41 +29,28 @@ export async function resolveSharedPassport(token: string): Promise<SharedPasspo
   const trimmed = token.trim();
   if (!trimmed || trimmed.length < 8 || trimmed.length > 200) return null;
 
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await getSharedPassport(trimmed);
+  if (error) {
+    // Logged for diagnosis, never surfaced: the visitor is told only that the
+    // link is unavailable, so an unknown token and a revoked one look identical.
+    console.error("[AutoCare] shared passport lookup failed", error);
+    return null;
+  }
 
-  const { data: share, error } = await supabaseAdmin
-    .from("vehicle_shares")
-    .select("vehicle_id,user_id")
-    .eq("token", trimmed)
-    .maybeSingle();
-  if (error || !share) return null;
+  const payload = (data ?? null) as {
+    vehicle?: Row | null;
+    maintenance?: Row[] | null;
+    records?: Row[] | null;
+    documents?: Row[] | null;
+  } | null;
 
-  const [vehicleRes, maintenanceRes, recordsRes, documentsRes] = await Promise.all([
-    supabaseAdmin
-      .from("vehicles")
-      .select("*")
-      .eq("id", share.vehicle_id)
-      .eq("user_id", share.user_id)
-      .maybeSingle(),
-    supabaseAdmin
-      .from("maintenance_records")
-      .select("*")
-      .eq("vehicle_id", share.vehicle_id)
-      .eq("user_id", share.user_id),
-    supabaseAdmin
-      .from("service_records")
-      .select("*")
-      .eq("vehicle_id", share.vehicle_id)
-      .eq("user_id", share.user_id),
-    supabaseAdmin
-      .from("documents")
-      .select("id,vehicle_id,title,expires_on")
-      .eq("vehicle_id", share.vehicle_id)
-      .eq("user_id", share.user_id),
-  ]);
-
-  const v = vehicleRes.data as Row | null;
+  const v = payload?.vehicle ?? null;
   if (!v) return null;
+
+  const list = (rows: Row[] | null | undefined) => (Array.isArray(rows) ? rows : []);
+  const maintenanceRes = { data: list(payload?.maintenance) };
+  const recordsRes = { data: list(payload?.records) };
+  const documentsRes = { data: list(payload?.documents) };
 
   return {
     vehicle: {

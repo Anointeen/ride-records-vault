@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Copy, Download, Link2, Printer, ShieldCheck, Trash2 } from "lucide-react";
+import { Download, Printer, ShieldCheck } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Panel, StatusBadge, VerificationBadge } from "@/components/autocare/ui";
+import { PassportSharePanel } from "@/components/autocare/PassportSharePanel";
 import { bucketOf, documentStatus, useAutoCare } from "@/lib/autocare-store";
 import { printPassport } from "@/lib/passport-print";
 import { formatDate, km, naira, orDash, todayISO, vehicleLabel } from "@/lib/autocare-data";
@@ -27,18 +28,7 @@ export function VehiclePassport({
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
-  const {
-    vehicle,
-    health,
-    records,
-    maintenance,
-    fuel,
-    expenses,
-    documents,
-    state,
-    createShareLink,
-    revokeShareLink,
-  } = useAutoCare();
+  const { vehicle, health, records, maintenance, fuel, expenses, documents, state } = useAutoCare();
   const [busy, setBusy] = useState(false);
 
   if (!vehicle || !health) return null;
@@ -47,12 +37,6 @@ export function VehiclePassport({
   const selfReported = records.filter((r) => r.verification === "self");
   const overdue = maintenance.filter((m) => bucketOf(m, vehicle.mileage) === "due");
   const upcoming = maintenance.filter((m) => bucketOf(m, vehicle.mileage) !== "due");
-  const token = state.shares[vehicle.id];
-  const shareUrl =
-    token && typeof window !== "undefined"
-      ? `${window.location.origin}/passport/${token}`
-      : undefined;
-
   const download = () => {
     setBusy(true);
     try {
@@ -227,52 +211,7 @@ export function VehiclePassport({
             </ul>
           </Panel>
 
-          <Panel title="Share">
-            {shareUrl ? (
-              <div className="space-y-2">
-                <p className="break-all rounded-xl border border-border bg-surface p-3 text-xs">
-                  {shareUrl}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(shareUrl);
-                      toast.success("Link copied");
-                    }}
-                  >
-                    <Copy /> Copy link
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      revokeShareLink(vehicle.id);
-                      toast("Share link revoked");
-                    }}
-                  >
-                    <Trash2 /> Revoke
-                  </Button>
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Read-only. Recipients see vehicle, health and service history with verification
-                  status — never your contact details, documents or expenses.
-                </p>
-              </div>
-            ) : (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  createShareLink(vehicle.id);
-                  toast.success("Share link generated");
-                }}
-              >
-                <Link2 /> Generate shareable link
-              </Button>
-            )}
-          </Panel>
+          <PassportSharePanel vehicleId={vehicle.id} />
         </div>
 
         <DialogFooter className="gap-2 sm:justify-between">

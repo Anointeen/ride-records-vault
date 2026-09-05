@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Copy, Link2, Printer, ShieldCheck, Trash2 } from "lucide-react";
+import { Printer, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@/components/autocare/ui";
 import { bucketOf, computeHealth, documentStatus, useAutoCare } from "@/lib/autocare-store";
 import { formatDate, km, naira, orDash, todayISO, vehicleLabel } from "@/lib/autocare-data";
+import { PassportSharePanel } from "@/components/autocare/PassportSharePanel";
 import { printPassport } from "@/lib/passport-print";
 
 export const Route = createFileRoute("/_authenticated/passport/vehicle/$vehicleId")({
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/passport/vehicle/$vehicleI
 
 function PassportPage() {
   const { vehicleId } = Route.useParams();
-  const { state, hydrated, createShareLink, revokeShareLink } = useAutoCare();
+  const { state, hydrated } = useAutoCare();
 
   if (!hydrated) {
     return (
@@ -71,15 +72,11 @@ function PassportPage() {
   const overdue = maintenance.filter((m) => bucketOf(m, vehicle.mileage) === "due");
   const upcoming = maintenance.filter((m) => bucketOf(m, vehicle.mileage) !== "due");
   const documents = state.documents.filter((d) => d.vehicleId === vehicle.id);
+  // Newest first; every service record carries the odometer reading at the time.
+  const mileageHistory = records.filter((r) => r.mileage > 0);
   const spend = state.expenses
     .filter((e) => e.vehicleId === vehicle.id)
     .reduce((s, e) => s + e.amount, 0);
-
-  const token = state.shares[vehicle.id];
-  const shareUrl =
-    token && typeof window !== "undefined"
-      ? `${window.location.origin}/passport/${token}`
-      : undefined;
 
   return (
     <AppShell
@@ -198,75 +195,85 @@ function PassportPage() {
           )}
         </Panel>
 
-        <Panel title="Maintenance & documents">
-          <ul className="space-y-1.5 text-xs text-muted-foreground">
-            {overdue.map((m) => (
-              <li key={m.id}>
-                Overdue · {m.type} · {formatDate(m.dueDate)}
-              </li>
-            ))}
-            {upcoming.map((m) => (
-              <li key={m.id}>
-                Upcoming · {m.type} · {formatDate(m.dueDate)} at {km(m.dueMileage)}
-              </li>
-            ))}
-            {documents.map((d) => (
-              <li key={d.id}>
-                Document · {d.name} · expires {formatDate(d.expires)} ({documentStatus(d.expires)})
-              </li>
-            ))}
-          </ul>
-        </Panel>
-
-        <Panel title="Share this passport">
-          {shareUrl ? (
-            <div className="space-y-2">
-              <p className="break-all rounded-xl border border-border bg-surface p-3 text-xs">
-                {shareUrl}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="min-h-11"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(shareUrl);
-                    toast.success("Link copied");
-                  }}
-                >
-                  <Copy /> Copy link
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="min-h-11"
-                  onClick={() => {
-                    revokeShareLink(vehicle.id);
-                    toast("Share link revoked");
-                  }}
-                >
-                  <Trash2 /> Revoke
-                </Button>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Read-only. Buyers and mechanics see the vehicle, health score and service history
-                with verification status — never your contact details, documents or expenses.
-              </p>
+        <Panel title="Ownership & mileage">
+          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+              <dt className="text-muted-foreground">Owned since</dt>
+              <dd className="text-right">{formatDate(vehicle.ownedSince)}</dd>
             </div>
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+              <dt className="text-muted-foreground">Current odometer</dt>
+              <dd className="text-right tabular-nums">{km(vehicle.mileage)}</dd>
+            </div>
+          </dl>
+          {/* The app keeps one mutable odometer value, so the only mileage
+              history that genuinely exists is the reading stamped on each
+              service record. Presented as exactly that, rather than implying a
+              verified ownership chain the data cannot support. */}
+          {mileageHistory.length ? (
+            <>
+              <p className="mt-4 text-xs font-medium">Odometer readings on record</p>
+              <ul className="mt-1.5 space-y-1 text-xs text-muted-foreground">
+                {mileageHistory.map((r) => (
+                  <li key={r.id} className="tabular-nums">
+                    {formatDate(r.date)} · {km(r.mileage)} · {r.type}
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : (
-            <Button
-              size="sm"
-              variant="secondary"
-              className="min-h-11"
-              onClick={() => {
-                createShareLink(vehicle.id);
-                toast.success("Share link generated");
-              }}
-            >
-              <Link2 /> Generate shareable link
-            </Button>
+            <p className="mt-4 text-xs text-muted-foreground">
+              No odometer readings recorded yet. Each service record you add stamps one.
+            </p>
           )}
         </Panel>
+
+        <Panel title="Maintenance schedule">
+          {overdue.length === 0 && upcoming.length === 0 ? (
+            <p className="text-xs text-muted-foreground">Nothing scheduled for this vehicle.</p>
+          ) : (
+            <ul className="space-y-1.5 text-xs text-muted-foreground">
+              {overdue.map((m) => (
+                <li key={m.id}>
+                  Overdue · {m.type} · {formatDate(m.dueDate)}
+                </li>
+              ))}
+              {upcoming.map((m) => (
+                <li key={m.id}>
+                  Upcoming · {m.type} · {formatDate(m.dueDate)} at {km(m.dueMileage)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title={`Documents (${documents.length})`}>
+          {documents.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No documents attached. Registration, insurance and inspection papers also raise your
+              health score.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {documents.map((d) => (
+                <li
+                  key={d.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm">{d.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      Expires {formatDate(d.expires)}
+                    </p>
+                  </div>
+                  <StatusBadge status={documentStatus(d.expires)} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <PassportSharePanel vehicleId={vehicle.id} />
 
         <p className="text-xs text-muted-foreground">
           Health scores are estimates based on recorded data, not a professional diagnosis.{" "}

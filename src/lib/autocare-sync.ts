@@ -33,7 +33,19 @@ export interface AutoCareState {
   documents: VehicleDocument[];
   activity: ActivityEntry[];
   notifications: AppNotification[];
-  shares: Record<string, string>;
+  /** Active passport share link per vehicle id. Revoked links are not loaded. */
+  shares: Record<string, PassportShare>;
+}
+
+/**
+ * A live passport share link. Minted and revoked server-side through the
+ * passport RPCs, so the client only ever reads these.
+ */
+export interface PassportShare {
+  token: string;
+  createdAt: string;
+  /** ISO timestamp, or null when the link runs until it is revoked. */
+  expiresAt: string | null;
 }
 
 export const emptyState: AutoCareState = {
@@ -374,7 +386,26 @@ export async function loadGarage(userId: string): Promise<AutoCareState> {
     documents: rows(documents).map(documentFrom),
     activity: rows(activity).map(activityFrom),
     notifications: rows(notifications).map(notificationFrom),
-    shares: Object.fromEntries(rows(shares).map((r) => [str(r["vehicle_id"]), str(r["token"])])),
+    // Only links that are still live: a revoked or expired row stays in the
+    // table as history but must never be offered as a working link. Rows loaded
+    // before the lifecycle migration is applied have neither column, which reads
+    // as "active" — the same behaviour the app had before.
+    shares: Object.fromEntries(
+      rows(shares)
+        .filter((r) => !r["revoked_at"])
+        .filter((r) => {
+          const expires = r["expires_at"];
+          return !expires || new Date(str(expires)).getTime() > Date.now();
+        })
+        .map((r) => [
+          str(r["vehicle_id"]),
+          {
+            token: str(r["token"]),
+            createdAt: str(r["created_at"]),
+            expiresAt: r["expires_at"] ? str(r["expires_at"]) : null,
+          },
+        ]),
+    ),
   };
 }
 
@@ -514,16 +545,11 @@ export async function syncGarage(
     if (!failed.includes(label)) failed.push(label);
   };
 
-  // Passport share links (keyed by vehicle, not by id). Revocations run before
-  // the table deletions below so a deleted vehicle has no share row pointing at it.
-  const prevShares = prev.shares ?? {};
-  const nextShares = next.shares ?? {};
-  const revoked = Object.keys(prevShares).filter((v) => !nextShares[v]);
-  if (revoked.length) {
-    const { error } = await supabase.from("vehicle_shares").delete().in("vehicle_id", revoked);
-    if (error) record("vehicle_shares", "delete", error);
-  }
-
+  // Passport share links are deliberately absent from this diff. A share token
+  // is access control, so it is minted and revoked write-through through the
+  // passport RPCs rather than travelling in a debounced batch — a revoke that
+  // sits in a 500 ms timer is a link that is still live. `state.shares` is
+  // therefore read-only here: loadGarage fills it, and nothing writes it back.
   for (const del of deletions.reverse()) {
     const { error } = await supabase
       .from(del.table as never)
@@ -540,15 +566,6 @@ export async function syncGarage(
       ...(write.insertOnly ? { ignoreDuplicates: true } : {}),
     });
     if (error) record(write.table, "write", error);
-  }
-
-  const added = Object.entries(nextShares).filter(([v, t]) => prevShares[v] !== t);
-  if (added.length) {
-    const { error } = await supabase.from("vehicle_shares").upsert(
-      added.map(([vehicle_id, token]) => ({ user_id: userId, vehicle_id, token })),
-      { onConflict: "vehicle_id" },
-    );
-    if (error) record("vehicle_shares", "write", error);
   }
 
   // Reported as one failure after everything has been attempted, so the caller

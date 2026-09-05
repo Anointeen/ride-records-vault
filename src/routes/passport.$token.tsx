@@ -151,6 +151,33 @@ function SharedPassport() {
         )}
       </Panel>
 
+      <Panel title={`Documents on file (${data.documents.length})`}>
+        {data.documents.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No documents recorded for this vehicle.</p>
+        ) : (
+          <>
+            <ul className="divide-y divide-border">
+              {data.documents.map((d) => (
+                <li
+                  key={d.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+                >
+                  <p className="truncate text-sm">{d.name}</p>
+                  <p className="shrink-0 text-xs text-muted-foreground">
+                    {d.expires ? `Expires ${formatDate(d.expires)}` : "No expiry recorded"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            {/* Names and dates only. The files themselves are never exposed to a
+                shared link — see the note below. */}
+            <p className="mt-3 text-[11px] text-muted-foreground">
+              Listed for reference. Ask the owner directly if you need to see a document itself.
+            </p>
+          </>
+        )}
+      </Panel>
+
       <div className="flex flex-wrap gap-2">
         <Button
           onClick={() =>
@@ -162,8 +189,10 @@ function SharedPassport() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        This shared view never includes the owner's contact details, documents or expenses. Health
-        scores are estimates based on recorded data, not a professional diagnosis.
+        A read-only copy of one vehicle. It never includes the owner's contact details, their other
+        vehicles, their expenses, or the document files themselves — document names and expiry dates
+        are listed for reference only. Health scores are estimates based on recorded data, not a
+        professional diagnosis.
       </p>
     </Frame>
   );
