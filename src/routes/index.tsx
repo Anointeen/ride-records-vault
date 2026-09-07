@@ -27,29 +27,30 @@ import {
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import heroImage from "@/assets/landing-hero.jpg";
+import { SITE_URL } from "@/lib/site";
+
+/**
+ * Landing copy, kept beside the route it describes. Nigeria is named explicitly:
+ * the product collects a Nigerian state and city at sign-up and lists local
+ * workshops, so a driver searching for a Nigerian service should recognise it.
+ */
+const LANDING_TITLE = "AutoCare Nigeria — Vehicle Maintenance & Service Platform";
+const LANDING_DESCRIPTION =
+  "AutoCare keeps your car’s maintenance, health score, service history and expenses in one place, and connects you with trusted mechanics across Nigeria — from Lagos to Abuja to Port Harcourt.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AutoCare — Vehicle Health, Maintenance & Service Platform" },
-      {
-        name: "description",
-        content:
-          "AutoCare keeps your car's maintenance, health score, service history, expenses and trusted mechanics in one modern platform.",
-      },
-      {
-        property: "og:title",
-        content: "AutoCare — Vehicle Health, Maintenance & Service Platform",
-      },
-      {
-        property: "og:description",
-        content:
-          "Stay ahead of maintenance, track your complete service history and book trusted automotive services.",
-      },
+      { title: LANDING_TITLE },
+      { name: "description", content: LANDING_DESCRIPTION },
+      { property: "og:title", content: LANDING_TITLE },
+      { property: "og:description", content: LANDING_DESCRIPTION },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://ride-records-vault.lovable.app/" },
+      { property: "og:url", content: `${SITE_URL}/` },
+      { name: "twitter:title", content: LANDING_TITLE },
+      { name: "twitter:description", content: LANDING_DESCRIPTION },
     ],
-    links: [{ rel: "canonical", href: "https://ride-records-vault.lovable.app/" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
     scripts: [
       {
         type: "application/ld+json",
@@ -60,7 +61,10 @@ export const Route = createFileRoute("/")({
           applicationCategory: "BusinessApplication",
           operatingSystem: "Web",
           description:
-            "Vehicle management platform for maintenance reminders, health scoring, service history and booking trusted providers.",
+            "Vehicle management platform for maintenance reminders, health scoring, service history and booking trusted providers across Nigeria.",
+          url: `${SITE_URL}/`,
+          inLanguage: "en-NG",
+          areaServed: { "@type": "Country", name: "Nigeria" },
         }),
       },
     ],
@@ -176,14 +180,43 @@ const benefits = [
   "Build a complete digital vehicle history",
 ];
 
-const footerGroups = [
+/**
+ * Every footer link resolves to something real. Product items are in-page
+ * anchors, matching the ids the top nav already uses; Company and Legal items
+ * are routes.
+ *
+ * There is no Social group. The codebase has no X, Instagram or LinkedIn handle
+ * anywhere — not in config, not in env — so the three links were previously
+ * bare "#" anchors. Three dead links read worse than no section, so the group
+ * is gone until real handles exist.
+ */
+const footerGroups: { title: string; items: { label: string; href: string }[] }[] = [
   {
     title: "Product",
-    items: ["Features", "Vehicle Management", "Maintenance", "Service Marketplace"],
+    items: [
+      { label: "Features", href: "#features" },
+      // Vehicle management and maintenance are both feature cards inside
+      // #features; #how-it-works is the maintenance walkthrough.
+      { label: "Vehicle Management", href: "#features" },
+      { label: "Maintenance", href: "#how-it-works" },
+      { label: "Service Marketplace", href: "#services" },
+    ],
   },
-  { title: "Company", items: ["About", "Contact", "Help & Support"] },
-  { title: "Legal", items: ["Privacy Policy", "Terms of Service"] },
-  { title: "Social", items: ["X (Twitter)", "Instagram", "LinkedIn"] },
+  {
+    title: "Company",
+    items: [
+      { label: "About", href: "#about" },
+      { label: "Contact", href: "/contact" },
+      { label: "Help & Support", href: "/help" },
+    ],
+  },
+  {
+    title: "Legal",
+    items: [
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Terms of Service", href: "/terms" },
+    ],
+  },
 ];
 
 function Landing() {
@@ -509,7 +542,7 @@ function Landing() {
 
       <footer className="border-t border-border bg-surface/60">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div className="min-w-0 lg:col-span-1">
               <div className="flex items-center gap-2">
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
@@ -525,16 +558,27 @@ function Landing() {
               <div key={g.title} className="min-w-0">
                 <h3 className="text-sm font-semibold">{g.title}</h3>
                 <ul className="mt-3 space-y-2">
-                  {g.items.map((item) => (
-                    <li key={item}>
-                      <a
-                        href="#"
-                        className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        {item}
-                      </a>
-                    </li>
-                  ))}
+                  {g.items.map((item) =>
+                    item.href.startsWith("#") ? (
+                      <li key={item.label}>
+                        <a
+                          href={item.href}
+                          className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                          {item.label}
+                        </a>
+                      </li>
+                    ) : (
+                      <li key={item.label}>
+                        <Link
+                          to={item.href}
+                          className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                          {item.label}
+                        </Link>
+                      </li>
+                    ),
+                  )}
                 </ul>
               </div>
             ))}

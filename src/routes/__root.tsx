@@ -16,6 +16,8 @@ import { ThemeProvider, themeInitScript } from "@/components/theme-provider";
 import { AutoCareProvider } from "@/lib/autocare-store";
 import { AuthProvider } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { absoluteUrl, SITE_NAME, SITE_URL } from "@/lib/site";
+import ogImage from "@/assets/landing-hero.jpg";
 
 function NotFoundComponent() {
   return (
@@ -77,42 +79,46 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
+/**
+ * Site-wide metadata defaults. Routes with their own `head()` override these;
+ * this is what a crawler sees for everything that does not.
+ *
+ * The Nigeria signal is deliberate. AutoCare is built for the Nigerian market —
+ * sign-up collects a Nigerian state and city, and the marketplace lists local
+ * workshops — so the title and description say so rather than reading as a
+ * generic global product.
+ */
+const SITE_TITLE = "AutoCare Nigeria — Vehicle Maintenance & Service Platform";
+const SITE_DESCRIPTION =
+  "Track your vehicle’s health score, maintenance schedule, fuel and expenses, and book trusted mechanics across Nigeria — from Lagos to Abuja — all in one dashboard.";
+const OG_IMAGE_ALT =
+  "A modern sedan in a studio, representing the AutoCare vehicle management platform";
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AutoCare — Vehicle Health & Maintenance Dashboard" },
-      {
-        name: "description",
-        content:
-          "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
-      },
+      { title: SITE_TITLE },
+      { name: "description", content: SITE_DESCRIPTION },
       { name: "theme-color", content: "#101720" },
-      { property: "og:title", content: "AutoCare — Vehicle Health & Maintenance Dashboard" },
-      {
-        property: "og:description",
-        content:
-          "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
-      },
+      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:locale", content: "en_NG" },
+      { property: "og:title", content: SITE_TITLE },
+      { property: "og:description", content: SITE_DESCRIPTION },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: `${SITE_URL}/` },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "AutoCare — Vehicle Health & Maintenance Dashboard" },
-      {
-        name: "twitter:description",
-        content:
-          "Track your car's health score, maintenance schedule, fuel, expenses and service bookings in one dashboard.",
-      },
-      {
-        property: "og:image",
-        content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/4353141a-293e-4d25-9d98-84df31b5373f/id-preview-1be21f11--d3747606-9164-47e9-8a7a-c590bb45d3bc.lovable.app-1785165044186.png",
-      },
-      {
-        name: "twitter:image",
-        content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/4353141a-293e-4d25-9d98-84df31b5373f/id-preview-1be21f11--d3747606-9164-47e9-8a7a-c590bb45d3bc.lovable.app-1785165044186.png",
-      },
+      { name: "twitter:title", content: SITE_TITLE },
+      { name: "twitter:description", content: SITE_DESCRIPTION },
+      // Self-hosted so the card cannot break when an external preview-asset
+      // host is retired, which is what happened to the previous image.
+      { property: "og:image", content: absoluteUrl(ogImage) },
+      { property: "og:image:alt", content: OG_IMAGE_ALT },
+      { property: "og:image:width", content: "1280" },
+      { property: "og:image:height", content: "960" },
+      { name: "twitter:image", content: absoluteUrl(ogImage) },
+      { name: "twitter:image:alt", content: OG_IMAGE_ALT },
     ],
     links: [
       {
